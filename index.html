@@ -1031,13 +1031,14 @@ function vSes(){let l=todas();const d=hoje();if(FIL.p)l=entre(l,add(d,-(FIL.p-1)
 /* ===== Configurações ===== */
 function vCfg(){const c=S.cfg,num=(id,l,v,min,max,st=1,sm='')=>`<label class="field">${l}<input type="number" id="${id}" value="${v}" min="${min}" max="${max}" step="${st}" onchange="setCfg('${id}',+this.value)">${sm?`<small>${sm}</small>`:''}</label>`,chk=(id,l)=>`<label class="check"><input type="checkbox" id="${id}" ${c[id]?'checked':''} onchange="setCfg('${id}',this.checked)"> ${l}</label>`;
  const hi=HISTSES.length?`${HISTSES.length} pomodoros, ${hh(HISTSES.reduce((a,x)=>a+x.min,0))}, de ${br(HISTSES[0].d)} a ${br(HISTSES[HISTSES.length-1].d)}`:'';
- return`<div class="page-head"><div><h1>Configurações</h1><p class="lead">Ajustes do Pomodoro, metas, prova e seus dados.</p></div><span class="sync ${SYNC==='conta'?'ok':''}"><i></i>${SYNC==='conta'?'Salvo na sua conta Claude':'Salvo só neste navegador'}</span></div>
+ return`<div class="page-head"><div><h1>Configurações</h1><p class="lead">Ajustes do Pomodoro, metas, prova e seus dados.</p></div><span class="sync ${SYNC==='conta'||GS.tok?'ok':''}"><i></i>${SYNC==='conta'?'Salvo na sua conta Claude':GS.tok?'Sincronizado entre aparelhos':'Salvo só neste navegador'}</span></div>
  <div class="g g-2"><section class="panel"><div class="panel-head"><h2>Pomodoro</h2></div><div class="form-grid">${num('foco','Foco (min)',c.foco,5,180)}${num('curta','Pausa curta (min)',c.curta,1,60)}${num('longa','Pausa longa (min)',c.longa,1,90)}${num('ciclo','Focos até a pausa longa',c.ciclo,2,10)}</div>
   <div class="list" style="gap:10px">${chk('autoPausa','Iniciar a pausa sozinha ao fim do foco')}${chk('autoFoco','Iniciar o próximo foco sozinho ao fim da pausa')}${chk('som','Tocar som ao fim de cada fase')}</div></section>
  <section class="panel"><div class="panel-head"><h2>Metas</h2></div><div class="form-grid">${num('metaDia','Meta diária (min)',c.metaDia,15,900,15,hm(c.metaDia))}${num('metaPomo','Pomodoros por dia',c.metaPomo,1,30)}${num('metaSem','Meta semanal (h)',c.metaSem,1,100,0.5)}</div>
   <div class="field">Dias de descanso<div class="chips">${DC.map((n,i)=>`<button type="button" class="chip ${c.descanso.includes(i)?'gold':''}" onclick="togDesc(${i})">${n}</button>`).join('')}</div><small>Nesses dias a meta diária é zero e a sequência não quebra.</small></div></section>
  <section class="panel"><div class="panel-head"><h2>Prova</h2></div><div class="form-grid"><label class="field">Concurso<input id="provaNome" value="${esc(c.provaNome)}" placeholder="Ex.: Petrobras, Eng. de Equipamentos – Mecânica" onchange="setCfg('provaNome',this.value.trim())"></label><label class="field">Data da prova<input type="date" id="prova" value="${c.prova}" onchange="setCfg('prova',this.value)"></label></div><p class="note">A contagem regressiva aparece no topo do Painel.</p></section>
  ${HISTSES.length?`<section class="panel"><div class="panel-head"><h2>Histórico do Focus To-Do</h2></div><p style="margin:0 0 12px">${hi}.</p>${chk('hist','Somar o histórico do Focus To-Do aos gráficos e totais')}<p class="note">O que você registrar aqui a partir de agora fica separado e não se mistura com o histórico importado.</p></section>`:''}
+ ${gsPainel()}
  <section class="panel"><div class="panel-head"><h2>Seus dados</h2></div><p style="margin:0 0 14px" class="hint">${S.ses.length} sessões registradas aqui, ${S.subj.length} matérias, ${S.rev.length} revisões.</p>
   <div class="toolbar"><button class="btn ghost" onclick="exportar()">Exportar backup</button><label class="btn ghost" style="cursor:pointer">Importar backup<input type="file" id="imp" accept=".json,application/json" hidden onchange="importar(this.files[0])"></label>
   ${CONF==='apagar'?`<span class="confirm"><span>Apagar ${S.ses.length} sessões e ${S.rev.length} revisões?</span><button class="btn danger sm" onclick="apagarTudo()">Sim, apagar</button><button class="btn link" onclick="CONF=null;refresh()">Cancelar</button></span>`:`<button class="btn danger" onclick="CONF='apagar';refresh()">Apagar meus registros</button>`}</div><textarea id="bk" hidden readonly style="margin-top:12px"></textarea></section></div>`}
@@ -1047,7 +1048,7 @@ async function exportar(){const txt=JSON.stringify({...S,exportado:new Date().to
  try{const dl=window.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:txt});toast('Backup salvo');return}}catch(e){if(e&&e.code&&e.code!=='not_granted'){toast('O download foi cancelado.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
  const b=$('#bk');b.hidden=false;b.value=txt;b.select();try{await navigator.clipboard.writeText(txt);toast('Backup copiado. Cole num arquivo .json para guardar.')}catch(e){toast('Copie o texto abaixo e guarde num arquivo .json.')}}
-function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;merge(o);persistTudo();toast(`Backup importado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
+function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;gsAplicar(gsMerge({},gsFlat(S),gsFlat(o),true));if(!COL)persistTudo();gsAgendar();toast(`Backup mesclado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
 function apagarTudo(){const meses=[...new Set(S.ses.map(x=>mes(x.d)))];S.ses=[];S.rev=[];CONF=null;meses.forEach(persistMes);persistCfg();toast('Registros apagados');refresh()}
 
 /* ===== Edital verticalizado (Petrobras PSP RH 2021.1 + Transpetro PSP 2026.4, Eng. Mecânica) e cronograma sequencial ===== */
@@ -1543,6 +1544,103 @@ function topicosDe(sid){const e=edDe(sid);return e?e.top.filter(t=>t.st!==2).con
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||$('#pdfv').open||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key===' '&&TAB==='pomodoro'){e.preventDefault();toggle()}else if(e.key==='n'||e.key==='N'){e.preventDefault();abrirSessao()}else if(e.key==='p'||e.key==='P'){ir('pomodoro')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&T.run)wake()});
+/* ===== sincronização entre aparelhos (GitHub Gist privado) ===== */
+const GS_FILE='central-estudos-sync.json',GS_K='ce-sync',GS_KB='ce-sync-base';
+let GS={},GSRUN=false,GSAPPLY=false,GSAG=null,GSST='',GSERR='';
+try{GS=JSON.parse(localStorage.getItem(GS_K)||'{}')||{}}catch(e){GS={}}
+function gsSave(){try{localStorage.setItem(GS_K,JSON.stringify(GS))}catch(e){}}
+function gsBase(){try{const r=localStorage.getItem(GS_KB);return r?JSON.parse(r):null}catch(e){return null}}
+function gsSetBase(m){try{localStorage.setItem(GS_KB,JSON.stringify(m))}catch(e){}}
+/* estado em itens independentes: cada um é comparado e mesclado separadamente */
+function gsFlat(o){const m={},put=(k,v)=>{if(v!==undefined&&v!==null)m[k]=JSON.stringify(v)};
+ Object.entries(o.cfg||{}).forEach(([k,v])=>put('c|'+k,v));
+ (o.subj||[]).forEach(x=>x&&put('m|'+x.id,x));
+ (o.ses||[]).forEach(x=>x&&put('s|'+x.id,x));
+ (o.rev||[]).forEach(x=>x&&put('r|'+x.id,x));
+ (o.ed||[]).forEach(e=>(e.top||[]).forEach(t=>put('e|'+e.s+'|'+(t.k||t.o||t.t),t)));
+ put('q|',o.seq);put('v|',o.edv);
+ Object.entries(o.anot||{}).forEach(([b,P])=>Object.entries(P||{}).forEach(([n,L])=>(L||[]).forEach((a,i)=>put('a|'+b+'|'+n+'|'+(a.ts||'i'+i),a))));
+ Object.entries(o.lido||{}).forEach(([b,v])=>put('l|'+b,v));
+ Object.entries(o.fc||{}).forEach(([id,v])=>put('f|'+id,v));
+ return m}
+function gsTs(k,v){try{const o=JSON.parse(v);if(k.startsWith('f|'))return o[1]||0;if(k.startsWith('l|'))return o.t||0;if(k.startsWith('a|'))return o.ts||0}catch(e){}return 0}
+/* mescla de três vias: base = última versão sincronizada; L = este aparelho; R = nuvem */
+function gsMerge(B,L,R,first){const out={},ks=new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)]);
+ ks.forEach(k=>{const b=B[k],l=L[k],r=R[k];let v;
+  if(l===r)v=l;
+  else if(first){v=l===undefined?r:r===undefined?l:(gsTs(k,l)||gsTs(k,r))?(gsTs(k,l)>=gsTs(k,r)?l:r):r}
+  else if(l===b)v=r;else if(r===b)v=l;
+  else if(l===undefined||r===undefined)v=l===undefined?r:l;
+  else v=(gsTs(k,l)||gsTs(k,r))?(gsTs(k,l)>=gsTs(k,r)?l:r):l;
+  if(v!==undefined)out[k]=v});
+ return out}
+function gsIgual(a,b){const ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;return ka.every(k=>a[k]===b[k])}
+function gsAplicar(M){const P=k=>JSON.parse(M[k]),pre=p=>Object.keys(M).filter(k=>k.startsWith(p));
+ const cfg={...CFG0};pre('c|').forEach(k=>cfg[k.slice(2)]=P(k));S.cfg=cfg;
+ const subj=pre('m|').map(P);if(subj.length)S.subj=subj;
+ S.ses=pre('s|').map(P).sort((a,b)=>(a.t||0)-(b.t||0));
+ S.rev=pre('r|').map(P);
+ const ed=JSON.parse(JSON.stringify(S.ed||[]));ed.forEach(e=>e.top=e.top.map(t=>{const k='e|'+e.s+'|'+(t.k||t.o||t.t);return M[k]?P(k):t}));S.ed=ed;
+ S.seq=M['q|']?P('q|'):S.seq;if(M['v|'])S.edv=P('v|');
+ const an={};pre('a|').forEach(k=>{const p=k.split('|'),b=p[1],n=p[2];((an[b]=an[b]||{})[n]=an[b][n]||[]).push(P(k))});
+ Object.values(an).forEach(B=>Object.values(B).forEach(L=>L.sort((x,y)=>(x.ts||0)-(y.ts||0))));S.anot=an;
+ const li={};pre('l|').forEach(k=>li[k.slice(2)]=P(k));S.lido=li;
+ const fc={};pre('f|').forEach(k=>fc[k.slice(2)]=P(k));S.fc=fc;
+ GSAPPLY=true;try{saveLocal();if(typeof COL!=='undefined'&&COL)persistTudo()}finally{GSAPPLY=false}}
+function gsObj(){return{v:1,at:Date.now(),cfg:S.cfg,subj:S.subj,ses:S.ses,rev:S.rev,ed:S.ed,edv:S.edv,seq:S.seq,anot:S.anot,lido:S.lido,fc:S.fc}}
+async function gsApi(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Authorization':'Bearer '+GS.tok,'Accept':'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
+ if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}return r.status===204?null:r.json()}
+async function gsLer(){
+ if(!GS.gid){for(let p=1;p<=10;p++){const l=await gsApi('/gists?per_page=100&page='+p);const g=l.find(x=>x.files&&x.files[GS_FILE]);if(g){GS.gid=g.id;gsSave();break}if(l.length<100)break}}
+ if(!GS.gid)return null;
+ let g;try{g=await gsApi('/gists/'+GS.gid)}catch(e){if(e.status===404){GS.gid='';gsSave();return null}throw e}
+ const f=g.files&&g.files[GS_FILE];if(!f)return null;
+ let txt=f.content;if(f.truncated||!txt){const r=await fetch(f.raw_url,{cache:'no-store'});txt=await r.text()}
+ return JSON.parse(txt)}
+async function gsEscrever(o){const files={[GS_FILE]:{content:JSON.stringify(o)}};
+ if(GS.gid)await gsApi('/gists/'+GS.gid,{method:'PATCH',body:JSON.stringify({files})});
+ else{const g=await gsApi('/gists',{method:'POST',body:JSON.stringify({description:'Central de Estudos: sincronização entre aparelhos (não apagar)',public:false,files})});GS.gid=g.id;gsSave()}}
+function gsRender(){if(TAB==='config'&&!(document.querySelector('#dlg')||{}).open)refresh()}
+async function gsSync(manual){
+ if(!GS.tok||GSRUN)return;clearTimeout(GSAG);GSAG=null;
+ if(!navigator.onLine){GSST='off';gsRender();if(manual)toast('Sem internet: o progresso fica guardado e sincroniza quando a conexão voltar.');return}
+ GSRUN=true;GSST='run';GSERR='';gsRender();
+ try{const remoto=await gsLer(),base=gsBase(),L=gsFlat(S);
+  const R=remoto?gsFlat(remoto):{},M=remoto?gsMerge(base||{},L,R,!base):L;
+  const mudouAqui=!gsIgual(M,L),mudouNuvem=!remoto||!gsIgual(M,R);
+  if(mudouAqui)gsAplicar(M);
+  if(mudouNuvem)await gsEscrever(gsObj());
+  gsSetBase(M);GS.last=Date.now();gsSave();GSST='ok';
+  if(mudouAqui){if(!(document.querySelector('#dlg')||{}).open)refresh();toast('Progresso do outro aparelho atualizado')}
+  else if(manual)toast('Tudo sincronizado')}
+ catch(e){GSST='erro';
+  GSERR=e&&e.status===401?'A chave foi recusada pelo GitHub (expirada ou apagada). Desconecte e conecte com uma chave nova.':e&&e.status===403?'O GitHub recusou o acesso: confira se a chave tem a permissão "gist".':e&&e.status?'O GitHub respondeu com erro '+e.status+'. Tente de novo em alguns minutos.':'Não foi possível falar com o GitHub (sem conexão ou bloqueado nesta página).';
+  if(manual)toast(GSERR)}
+ finally{GSRUN=false;gsRender()}}
+function gsAgendar(){if(!GS.tok||GSAPPLY)return;clearTimeout(GSAG);GSAG=setTimeout(()=>gsSync(),12000)}
+async function gsConectar(){const el=document.querySelector('#gstok'),tok=(el&&el.value||'').trim();
+ if(!/^(ghp_|github_pat_|gho_)[A-Za-z0-9_]{20,}$/.test(tok)){toast('Isso não parece uma chave do GitHub. Ela começa com ghp_ ou github_pat_.');return}
+ GS={tok};gsSave();try{localStorage.removeItem(GS_KB)}catch(e){}
+ await gsSync(true);if(GSST==='erro'&&GSERR.includes('recusad')){GS={};gsSave()}refresh()}
+function gsDesconectar(){if(!confirm('Desconectar este aparelho da sincronização? Seu progresso continua salvo aqui.'))return;GS={};gsSave();try{localStorage.removeItem(GS_KB)}catch(e){}GSST='';refresh()}
+function gsQuando(t){if(!t)return'nunca';const m=Math.round((Date.now()-t)/60000);return m<1?'agora há pouco':m<60?`há ${m} min`:new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function gsPainel(){
+ if(!GS.tok)return`<section class="panel"><div class="panel-head"><h2>Sincronizar aparelhos</h2></div>
+  <p style="margin:0 0 12px">Conecte o computador e o tablet com a mesma chave para acompanhar o progresso como se fosse uma conta só: flashcards, sessões, revisões, edital, marca-texto e notas. Os PDFs não são enviados.</p>
+  <label class="field">Chave do GitHub<input id="gstok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"></label>
+  <div class="toolbar" style="margin-top:10px"><button class="btn primary" onclick="gsConectar()">Conectar</button></div>
+  <p class="note">Crie a chave em GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic), marcando só a permissão <b>gist</b>. Use a mesma chave nos dois aparelhos.</p></section>`;
+ const st=GSST==='run'?'Sincronizando…':GSST==='erro'?'Erro na sincronização':GSST==='off'?'Sem internet: sincroniza quando voltar':'Sincronizado '+gsQuando(GS.last);
+ return`<section class="panel"><div class="panel-head"><h2>Sincronizar aparelhos</h2><span class="sync ${GSST==='erro'||GSST==='off'?'':'ok'}"><i></i>${esc(st)}</span></div>
+  ${GSST==='erro'?`<p style="margin:0 0 12px;color:var(--bad)">${esc(GSERR)}</p>`:''}
+  <p style="margin:0 0 12px">Este aparelho está conectado. A Central sincroniza sozinha ao abrir, poucos segundos depois de cada mudança e a cada 3 minutos. Sem internet, guarda tudo e envia quando a conexão voltar.</p>
+  <div class="toolbar"><button class="btn primary" onclick="gsSync(true)" ${GSST==='run'?'disabled':''}>Sincronizar agora</button><button class="btn ghost" onclick="gsDesconectar()">Desconectar este aparelho</button></div></section>`}
+/* gatilhos automáticos */
+const _gsSaveLocal=saveLocal;saveLocal=function(){_gsSaveLocal();gsAgendar()};
+document.addEventListener('visibilitychange',()=>{if(!GS.tok)return;if(document.visibilityState==='hidden'){if(GSAG)gsSync()}else if(Date.now()-(GS.last||0)>30000)gsSync()});
+addEventListener('online',()=>{if(GS.tok)gsSync()});
+setInterval(()=>{if(GS.tok&&document.visibilityState==='visible')gsSync()},180000);
+
 function start(){
   let t0='dark';try{t0=localStorage.getItem(LSTEMA)||'dark'}catch(e){}document.documentElement.dataset.theme=t0;
   buildHist();loadLocal();if(migrar())saveLocal();loadT();
@@ -1551,6 +1649,7 @@ function start(){
   let g=0;while(T.run&&T.kind!=='crono'&&Date.now()>=T.end&&g++<20){if(T.mode==='foco'){registrar(T.s,S.cfg.foco,T.end-S.cfg.foco*60000,'pomo',T.nota);T.n++}proximo(true)}
   const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))TAB=h;
   temaIcon();refresh();conectar();libLoad();
+  if(GS.tok)setTimeout(()=>gsSync(),1200);
 }
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'painel';if(TABS.some(t=>t[0]===h)&&h!==TAB){TAB=h;refresh()}});
 start();
