@@ -96,6 +96,18 @@ h1{font-size:27px;line-height:1.15;font-weight:650;letter-spacing:-.025em;margin
 .today-foot b{font-variant-numeric:tabular-nums}
 
 /* mapa de constância */
+
+.of-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px}
+.of-map{min-width:0;flex:0 1 752px}
+.of-card{box-sizing:border-box;display:flex;align-items:center;gap:16px;flex:1 1 288px;max-width:390px;padding:18px;border-radius:16px;color:#f6fffe;background:linear-gradient(110deg,#112333,#0c3935);border:1px solid #275153}
+.of-badge{display:grid;place-items:center;width:62px;height:62px;flex:none;}
+.of-info{flex:1;min-width:0}
+.of-info strong{font-size:21px;line-height:1.25;letter-spacing:-.5px}
+.of-bar{display:flex;gap:4px;margin:10px 0 7px}
+.of-bar span{flex:1;height:6px;background:#ffffff21;border-radius:2px}
+.of-bar .done{background:#77efdb;}
+.of-info small{font-size:12px;color:#bee2df}
+@media(max-width:480px){.of-card{gap:12px;padding:14px}.of-badge{width:44px;height:44px}.of-info strong{font-size:18px}}
 .heat-scroll{overflow-x:auto;padding-bottom:4px}
 .heat-box{display:inline-grid;grid-template-columns:auto auto;gap:4px 8px}
 .heat-months{grid-column:2;display:grid;grid-auto-flow:column;grid-auto-columns:14px;gap:3px;height:16px;font-size:11px;color:var(--muted)}
@@ -797,7 +809,7 @@ NICO.flashcards='<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h
 const NGRP=[['Estudo',['painel','pomodoro']],['Conteúdo',['edital','flashcards','incidencia','biblioteca']],['Registro',['sessoes','revisoes','materias']],['',['config']]];
 function nav(){const nm=Object.fromEntries(TABS);$('#nav').innerHTML=NGRP.map(([g,ks])=>(g?`<span class="grp">${g}</span>`:'<span class="grp sep"></span>')+ks.map(k=>`<button ${k===TAB?'aria-current="page"':''} onclick="ir('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NICO[k]}</svg><span>${nm[k]}</span></button>`).join('')).join('')}
 function ir(k){TAB=k;const a=$('#app');if(a){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}try{history.replaceState(null,'',k==='painel'?location.pathname+location.search:'#'+k)}catch(e){}refresh();window.scrollTo({top:0})}
-function refresh(){nav();const f={painel:vPainel,pomodoro:vPomo,materias:vMat,edital:vEdital,flashcards:vFc,incidencia:vInc,biblioteca:vBib,sessoes:vSes,revisoes:vRev,config:vCfg}[TAB];$('#app').innerHTML=f();document.querySelectorAll('.heat-scroll').forEach(e=>e.scrollLeft=e.scrollWidth);if(TAB==='pomodoro')tickUI();live()}
+function refresh(){nav();const f={painel:vPainel,pomodoro:vPomo,materias:vMat,edital:vEdital,flashcards:vFc,incidencia:vInc,biblioteca:vBib,sessoes:vSes,revisoes:vRev,config:vCfg}[TAB];$('#app').innerHTML=f();animarOfensiva(document.querySelector('canvas[data-ofensiva]'));document.querySelectorAll('.heat-scroll').forEach(e=>e.scrollLeft=e.scrollWidth);if(TAB==='pomodoro')tickUI();live()}
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
 function temaIcon(){const d=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
  $('#tema').innerHTML=d?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}
@@ -844,8 +856,8 @@ function vPainel(){
     <div class="today-foot"><span>Próxima no cronograma: <b>${px?esc(px.nome):'–'}</b></span><button class="btn primary sm" onclick="${px?`iniciarCom('${px.id}')`:`ir('pomodoro')`}">Iniciar foco</button></div>
    </section>
    <section class="panel"><div class="panel-head"><h2>Constância</h2><span class="hint">Últimos 12 meses, cada quadrado é um dia colorido pelo tempo em relação à meta</span></div>
-    ${heat(pd)}
-    <div class="heat-legend">Sem estudo <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i> Até a meta <i style="background:var(--gold)"></i> Meta cumprida</div>
+    <div class="of-row"><div class="of-map">${heat(pd)}
+    <div class="heat-legend">Sem estudo <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i> Até a meta <i style="background:var(--gold)"></i> Meta cumprida</div></div>${ofensiva(sq.cur)}</div>
     <div class="stats"><div><div class="v">${sq.cur} ${sq.cur===1?'dia':'dias'}</div><div class="k">Sequência atual</div></div><div><div class="v">${sq.best} dias</div><div class="k">Maior sequência</div></div><div><div class="v">${hh(tot)}</div><div class="k">Total acumulado</div></div><div><div class="v">${sq.dias}</div><div class="k">Dias com estudo</div></div><div><div class="v">${dias30?hm(m30.reduce((a,x)=>a+x.min,0)/dias30):'–'}</div><div class="k">Média por dia estudado (30 dias)</div></div></div>
    </section>
   </div>
@@ -870,6 +882,101 @@ function vPainel(){
    <section class="panel"><div class="panel-head"><h2>Por dia da semana</h2><span class="hint">Média de horas por dia, últimos 90 dias</span></div>${(()=>{const ini=add(d,-89),l=entre(all,ini,d),v=Array(7).fill(0);l.forEach(x=>v[parse(x.d).getDay()]+=x.min);const ord=[1,2,3,4,5,6,0];return barras(ord.map(i=>({k:DC[i],v:v[i]/60/13})),{fmt:v=>v.toFixed(1).replace('.',',')+'h',h:170})})()}</section>
   </div>
   </div>`}
+function chamaOfensiva(dias){
+  return '<canvas class="of-badge" width="108" height="108" data-ofensiva="'+dias+'" aria-hidden="true"></canvas>';
+}
+function fogoOfensiva(dias){
+  const forca=Math.sqrt(Math.min(30,dias)/30);
+  const cores=[
+    [30,0x5719bc,0xa33fff,0xe49aff,0xffebff],
+    [14,0x0a36ae,0x167aff,0x4fdcff,0xe4ffff],
+    [7,0xba1410,0xff3910,0xff901a,0xffefab],
+    [3,0xe44206,0xff7c08,0xffc829,0xfff6c5],
+    [1,0xca5006,0xf9930b,0xffd446,0xfff3c4],
+    [0,0x82250b,0xb7410d,0xe36a1b,0xffae49]
+  ].find(c=>dias>=c[0]).slice(1);
+  const pal=new Uint8ClampedArray(1024);
+  for(let i=0;i<256;i++){
+    const p=i/85,j=Math.min(2,Math.floor(p));
+    for(let k=0;k<3;k++){
+      const a=cores[j]>>(16-8*k)&255,b=cores[j+1]>>(16-8*k)&255;
+      pal[i*4+k]=a+(b-a)*(p-j);
+    }
+    pal[i*4+3]=Math.min(255,i*6);
+  }
+  // Ruido continuo transportado para cima pela corrente de ar.
+  const grid=new Float32Array(4096);
+  let seed=713;
+  for(let i=0;i<grid.length;i++){seed=Math.imul(seed,1664525)+1013904223|0;grid[i]=seed/2147483648}
+  function noise(x,y){
+    let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+    a*=a*(3-2*a);b*=b*(3-2*b);
+    const l=i&63,r=(i+1)&63,u=(j&63)*64,v=((j+1)&63)*64;
+    return (1-b)*(grid[u+l]*(1-a)+grid[u+r]*a)+b*(grid[v+l]*(1-a)+grid[v+r]*a);
+  }
+  return function quadro(data,w,time){
+    const t=time*(.64+forca*.87)+dias*.37;
+    const h=(dias ? .42+.42*forca:.25)*(1+.07*noise(t*3,9));
+    const width=dias ? .164+.155*forca:.103;
+    data.fill(0);
+    for(let row=0;row<w;row++){
+      const y=(.94-row/w)/h;
+      if(y>1.32||y<=0)continue;
+      const v=y*3.3-t*3.6;
+      const drift=(.09+.34*forca)*y*noise(t*1.6,v*.58);
+      const bottom=Math.sqrt(Math.min(1,y*5.8));
+      const turbulence=(.14+.32*forca)*(.32+y);
+      for(let col=0;col<w;col++){
+        const x=(col/w-.5)/width-drift;
+        if(Math.abs(x)>1.55)continue;
+        const warp=noise(x*1.5+12,v);
+        const xx=x+turbulence*(warp+.36*noise(4*x,v*2.35));
+        const f=noise(xx*3.2+5,v*.85)+.48*noise(xx*6.8,v*2.1)+.18*noise(xx*13,v*4.6);
+        const edge=.93-y-.89*Math.pow(Math.abs(xx)/bottom,1.46);
+        const heat=edge-Math.max(0,12-row)*.045+turbulence*(.86*f+.27*warp)+.08*noise(x*5,t*2);
+        if(!(heat>0))continue;
+        const index=Math.min(255,Math.floor(heat*322)) *4;
+        const pos=(row*w+col)*4;
+        for(let k=0;k<4;k++)data[pos+k]=pal[index+k];
+        data[pos+3]*=Math.min(1,y*18,row/12,col/4,(w-col)/4);
+      }
+    }
+  };
+}
+function animarOfensiva(canvas){
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const w=canvas.width,frame=ctx.createImageData(w,w),draw=fogoOfensiva(Number(canvas.dataset.ofensiva));
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let last=-Infinity,id;
+  function loop(ms){
+    if(!canvas.isConnected)return;
+    if(ms-last>=32){
+      draw(frame.data,w,ms/1000);
+      ctx.putImageData(frame,0,0);
+      last=ms;
+    }
+    if(!reduce.matches)id=requestAnimationFrame(loop);
+  }
+  loop(0);
+  const observer=new MutationObserver(()=>{
+    if(!canvas.isConnected){cancelAnimationFrame(id);reduce.removeEventListener('change',restart);observer.disconnect()}
+  });
+  function restart(){cancelAnimationFrame(id);last=-Infinity;loop(performance.now())}
+  reduce.addEventListener('change',restart);
+  observer.observe(document.getElementById('app'),{childList:true});
+}
+function ofensiva(dias){
+  const etapa=dias ? (dias-1)%7+1 : 0;
+  const marco=dias-etapa+7;
+  return `<div class="of-card">
+    ${chamaOfensiva(dias)}
+    <div class="of-info"><strong>${dias} ${dias===1?'dia':'dias'} de ofensiva</strong>
+      <div class="of-bar" aria-hidden="true">${Array.from({length:7},(_,i)=>'<span class="'+(i<etapa?'done':'')+'"></span>').join('')}</div>
+      <small>${dias===marco?'Marco de '+marco+' dias atingido':'Próximo marco de '+marco+' dias'}</small>
+    </div></div>`;
+}
 function heat(pd){
   const d=hoje(),fim=add(segunda(d),6),ini=add(segunda(d),-51*7);let cells='',mon='',lastM=-1;
   for(let w=0;w<52;w++){const s=add(ini,w*7),m=parse(s).getMonth();mon+=`<span>${m!==lastM?MESES[m]:''}</span>`;lastM=m}
@@ -1031,14 +1138,13 @@ function vSes(){let l=todas();const d=hoje();if(FIL.p)l=entre(l,add(d,-(FIL.p-1)
 /* ===== Configurações ===== */
 function vCfg(){const c=S.cfg,num=(id,l,v,min,max,st=1,sm='')=>`<label class="field">${l}<input type="number" id="${id}" value="${v}" min="${min}" max="${max}" step="${st}" onchange="setCfg('${id}',+this.value)">${sm?`<small>${sm}</small>`:''}</label>`,chk=(id,l)=>`<label class="check"><input type="checkbox" id="${id}" ${c[id]?'checked':''} onchange="setCfg('${id}',this.checked)"> ${l}</label>`;
  const hi=HISTSES.length?`${HISTSES.length} pomodoros, ${hh(HISTSES.reduce((a,x)=>a+x.min,0))}, de ${br(HISTSES[0].d)} a ${br(HISTSES[HISTSES.length-1].d)}`:'';
- return`<div class="page-head"><div><h1>Configurações</h1><p class="lead">Ajustes do Pomodoro, metas, prova e seus dados.</p></div><span class="sync ${SYNC==='conta'||GS.tok?'ok':''}"><i></i>${SYNC==='conta'?'Salvo na sua conta Claude':GS.tok?'Sincronizado entre aparelhos':'Salvo só neste navegador'}</span></div>
+ return`<div class="page-head"><div><h1>Configurações</h1><p class="lead">Ajustes do Pomodoro, metas, prova e seus dados.</p></div><span class="sync ${SYNC==='conta'?'ok':''}"><i></i>${SYNC==='conta'?'Salvo na sua conta Claude':'Salvo só neste navegador'}</span></div>
  <div class="g g-2"><section class="panel"><div class="panel-head"><h2>Pomodoro</h2></div><div class="form-grid">${num('foco','Foco (min)',c.foco,5,180)}${num('curta','Pausa curta (min)',c.curta,1,60)}${num('longa','Pausa longa (min)',c.longa,1,90)}${num('ciclo','Focos até a pausa longa',c.ciclo,2,10)}</div>
   <div class="list" style="gap:10px">${chk('autoPausa','Iniciar a pausa sozinha ao fim do foco')}${chk('autoFoco','Iniciar o próximo foco sozinho ao fim da pausa')}${chk('som','Tocar som ao fim de cada fase')}</div></section>
  <section class="panel"><div class="panel-head"><h2>Metas</h2></div><div class="form-grid">${num('metaDia','Meta diária (min)',c.metaDia,15,900,15,hm(c.metaDia))}${num('metaPomo','Pomodoros por dia',c.metaPomo,1,30)}${num('metaSem','Meta semanal (h)',c.metaSem,1,100,0.5)}</div>
   <div class="field">Dias de descanso<div class="chips">${DC.map((n,i)=>`<button type="button" class="chip ${c.descanso.includes(i)?'gold':''}" onclick="togDesc(${i})">${n}</button>`).join('')}</div><small>Nesses dias a meta diária é zero e a sequência não quebra.</small></div></section>
  <section class="panel"><div class="panel-head"><h2>Prova</h2></div><div class="form-grid"><label class="field">Concurso<input id="provaNome" value="${esc(c.provaNome)}" placeholder="Ex.: Petrobras, Eng. de Equipamentos – Mecânica" onchange="setCfg('provaNome',this.value.trim())"></label><label class="field">Data da prova<input type="date" id="prova" value="${c.prova}" onchange="setCfg('prova',this.value)"></label></div><p class="note">A contagem regressiva aparece no topo do Painel.</p></section>
  ${HISTSES.length?`<section class="panel"><div class="panel-head"><h2>Histórico do Focus To-Do</h2></div><p style="margin:0 0 12px">${hi}.</p>${chk('hist','Somar o histórico do Focus To-Do aos gráficos e totais')}<p class="note">O que você registrar aqui a partir de agora fica separado e não se mistura com o histórico importado.</p></section>`:''}
- ${gsPainel()}
  <section class="panel"><div class="panel-head"><h2>Seus dados</h2></div><p style="margin:0 0 14px" class="hint">${S.ses.length} sessões registradas aqui, ${S.subj.length} matérias, ${S.rev.length} revisões.</p>
   <div class="toolbar"><button class="btn ghost" onclick="exportar()">Exportar backup</button><label class="btn ghost" style="cursor:pointer">Importar backup<input type="file" id="imp" accept=".json,application/json" hidden onchange="importar(this.files[0])"></label>
   ${CONF==='apagar'?`<span class="confirm"><span>Apagar ${S.ses.length} sessões e ${S.rev.length} revisões?</span><button class="btn danger sm" onclick="apagarTudo()">Sim, apagar</button><button class="btn link" onclick="CONF=null;refresh()">Cancelar</button></span>`:`<button class="btn danger" onclick="CONF='apagar';refresh()">Apagar meus registros</button>`}</div><textarea id="bk" hidden readonly style="margin-top:12px"></textarea></section></div>`}
@@ -1048,7 +1154,7 @@ async function exportar(){const txt=JSON.stringify({...S,exportado:new Date().to
  try{const dl=window.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:txt});toast('Backup salvo');return}}catch(e){if(e&&e.code&&e.code!=='not_granted'){toast('O download foi cancelado.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
  const b=$('#bk');b.hidden=false;b.value=txt;b.select();try{await navigator.clipboard.writeText(txt);toast('Backup copiado. Cole num arquivo .json para guardar.')}catch(e){toast('Copie o texto abaixo e guarde num arquivo .json.')}}
-function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;gsAplicar(gsMerge({},gsFlat(S),gsFlat(o),true));if(!COL)persistTudo();gsAgendar();toast(`Backup mesclado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
+function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;merge(o);persistTudo();toast(`Backup importado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
 function apagarTudo(){const meses=[...new Set(S.ses.map(x=>mes(x.d)))];S.ses=[];S.rev=[];CONF=null;meses.forEach(persistMes);persistCfg();toast('Registros apagados');refresh()}
 
 /* ===== Edital verticalizado (Petrobras PSP RH 2021.1 + Transpetro PSP 2026.4, Eng. Mecânica) e cronograma sequencial ===== */
@@ -1544,103 +1650,6 @@ function topicosDe(sid){const e=edDe(sid);return e?e.top.filter(t=>t.st!==2).con
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||$('#pdfv').open||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key===' '&&TAB==='pomodoro'){e.preventDefault();toggle()}else if(e.key==='n'||e.key==='N'){e.preventDefault();abrirSessao()}else if(e.key==='p'||e.key==='P'){ir('pomodoro')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&T.run)wake()});
-/* ===== sincronização entre aparelhos (GitHub Gist privado) ===== */
-const GS_FILE='central-estudos-sync.json',GS_K='ce-sync',GS_KB='ce-sync-base';
-let GS={},GSRUN=false,GSAPPLY=false,GSAG=null,GSST='',GSERR='';
-try{GS=JSON.parse(localStorage.getItem(GS_K)||'{}')||{}}catch(e){GS={}}
-function gsSave(){try{localStorage.setItem(GS_K,JSON.stringify(GS))}catch(e){}}
-function gsBase(){try{const r=localStorage.getItem(GS_KB);return r?JSON.parse(r):null}catch(e){return null}}
-function gsSetBase(m){try{localStorage.setItem(GS_KB,JSON.stringify(m))}catch(e){}}
-/* estado em itens independentes: cada um é comparado e mesclado separadamente */
-function gsFlat(o){const m={},put=(k,v)=>{if(v!==undefined&&v!==null)m[k]=JSON.stringify(v)};
- Object.entries(o.cfg||{}).forEach(([k,v])=>put('c|'+k,v));
- (o.subj||[]).forEach(x=>x&&put('m|'+x.id,x));
- (o.ses||[]).forEach(x=>x&&put('s|'+x.id,x));
- (o.rev||[]).forEach(x=>x&&put('r|'+x.id,x));
- (o.ed||[]).forEach(e=>(e.top||[]).forEach(t=>put('e|'+e.s+'|'+(t.k||t.o||t.t),t)));
- put('q|',o.seq);put('v|',o.edv);
- Object.entries(o.anot||{}).forEach(([b,P])=>Object.entries(P||{}).forEach(([n,L])=>(L||[]).forEach((a,i)=>put('a|'+b+'|'+n+'|'+(a.ts||'i'+i),a))));
- Object.entries(o.lido||{}).forEach(([b,v])=>put('l|'+b,v));
- Object.entries(o.fc||{}).forEach(([id,v])=>put('f|'+id,v));
- return m}
-function gsTs(k,v){try{const o=JSON.parse(v);if(k.startsWith('f|'))return o[1]||0;if(k.startsWith('l|'))return o.t||0;if(k.startsWith('a|'))return o.ts||0}catch(e){}return 0}
-/* mescla de três vias: base = última versão sincronizada; L = este aparelho; R = nuvem */
-function gsMerge(B,L,R,first){const out={},ks=new Set([...Object.keys(L),...Object.keys(R),...Object.keys(B)]);
- ks.forEach(k=>{const b=B[k],l=L[k],r=R[k];let v;
-  if(l===r)v=l;
-  else if(first){v=l===undefined?r:r===undefined?l:(gsTs(k,l)||gsTs(k,r))?(gsTs(k,l)>=gsTs(k,r)?l:r):r}
-  else if(l===b)v=r;else if(r===b)v=l;
-  else if(l===undefined||r===undefined)v=l===undefined?r:l;
-  else v=(gsTs(k,l)||gsTs(k,r))?(gsTs(k,l)>=gsTs(k,r)?l:r):l;
-  if(v!==undefined)out[k]=v});
- return out}
-function gsIgual(a,b){const ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;return ka.every(k=>a[k]===b[k])}
-function gsAplicar(M){const P=k=>JSON.parse(M[k]),pre=p=>Object.keys(M).filter(k=>k.startsWith(p));
- const cfg={...CFG0};pre('c|').forEach(k=>cfg[k.slice(2)]=P(k));S.cfg=cfg;
- const subj=pre('m|').map(P);if(subj.length)S.subj=subj;
- S.ses=pre('s|').map(P).sort((a,b)=>(a.t||0)-(b.t||0));
- S.rev=pre('r|').map(P);
- const ed=JSON.parse(JSON.stringify(S.ed||[]));ed.forEach(e=>e.top=e.top.map(t=>{const k='e|'+e.s+'|'+(t.k||t.o||t.t);return M[k]?P(k):t}));S.ed=ed;
- S.seq=M['q|']?P('q|'):S.seq;if(M['v|'])S.edv=P('v|');
- const an={};pre('a|').forEach(k=>{const p=k.split('|'),b=p[1],n=p[2];((an[b]=an[b]||{})[n]=an[b][n]||[]).push(P(k))});
- Object.values(an).forEach(B=>Object.values(B).forEach(L=>L.sort((x,y)=>(x.ts||0)-(y.ts||0))));S.anot=an;
- const li={};pre('l|').forEach(k=>li[k.slice(2)]=P(k));S.lido=li;
- const fc={};pre('f|').forEach(k=>fc[k.slice(2)]=P(k));S.fc=fc;
- GSAPPLY=true;try{saveLocal();if(typeof COL!=='undefined'&&COL)persistTudo()}finally{GSAPPLY=false}}
-function gsObj(){return{v:1,at:Date.now(),cfg:S.cfg,subj:S.subj,ses:S.ses,rev:S.rev,ed:S.ed,edv:S.edv,seq:S.seq,anot:S.anot,lido:S.lido,fc:S.fc}}
-async function gsApi(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Authorization':'Bearer '+GS.tok,'Accept':'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
- if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}return r.status===204?null:r.json()}
-async function gsLer(){
- if(!GS.gid){for(let p=1;p<=10;p++){const l=await gsApi('/gists?per_page=100&page='+p);const g=l.find(x=>x.files&&x.files[GS_FILE]);if(g){GS.gid=g.id;gsSave();break}if(l.length<100)break}}
- if(!GS.gid)return null;
- let g;try{g=await gsApi('/gists/'+GS.gid)}catch(e){if(e.status===404){GS.gid='';gsSave();return null}throw e}
- const f=g.files&&g.files[GS_FILE];if(!f)return null;
- let txt=f.content;if(f.truncated||!txt){const r=await fetch(f.raw_url,{cache:'no-store'});txt=await r.text()}
- return JSON.parse(txt)}
-async function gsEscrever(o){const files={[GS_FILE]:{content:JSON.stringify(o)}};
- if(GS.gid)await gsApi('/gists/'+GS.gid,{method:'PATCH',body:JSON.stringify({files})});
- else{const g=await gsApi('/gists',{method:'POST',body:JSON.stringify({description:'Central de Estudos: sincronização entre aparelhos (não apagar)',public:false,files})});GS.gid=g.id;gsSave()}}
-function gsRender(){if(TAB==='config'&&!(document.querySelector('#dlg')||{}).open)refresh()}
-async function gsSync(manual){
- if(!GS.tok||GSRUN)return;clearTimeout(GSAG);GSAG=null;
- if(!navigator.onLine){GSST='off';gsRender();if(manual)toast('Sem internet: o progresso fica guardado e sincroniza quando a conexão voltar.');return}
- GSRUN=true;GSST='run';GSERR='';gsRender();
- try{const remoto=await gsLer(),base=gsBase(),L=gsFlat(S);
-  const R=remoto?gsFlat(remoto):{},M=remoto?gsMerge(base||{},L,R,!base):L;
-  const mudouAqui=!gsIgual(M,L),mudouNuvem=!remoto||!gsIgual(M,R);
-  if(mudouAqui)gsAplicar(M);
-  if(mudouNuvem)await gsEscrever(gsObj());
-  gsSetBase(M);GS.last=Date.now();gsSave();GSST='ok';
-  if(mudouAqui){if(!(document.querySelector('#dlg')||{}).open)refresh();toast('Progresso do outro aparelho atualizado')}
-  else if(manual)toast('Tudo sincronizado')}
- catch(e){GSST='erro';
-  GSERR=e&&e.status===401?'A chave foi recusada pelo GitHub (expirada ou apagada). Desconecte e conecte com uma chave nova.':e&&e.status===403?'O GitHub recusou o acesso: confira se a chave tem a permissão "gist".':e&&e.status?'O GitHub respondeu com erro '+e.status+'. Tente de novo em alguns minutos.':'Não foi possível falar com o GitHub (sem conexão ou bloqueado nesta página).';
-  if(manual)toast(GSERR)}
- finally{GSRUN=false;gsRender()}}
-function gsAgendar(){if(!GS.tok||GSAPPLY)return;clearTimeout(GSAG);GSAG=setTimeout(()=>gsSync(),12000)}
-async function gsConectar(){const el=document.querySelector('#gstok'),tok=(el&&el.value||'').trim();
- if(!/^(ghp_|github_pat_|gho_)[A-Za-z0-9_]{20,}$/.test(tok)){toast('Isso não parece uma chave do GitHub. Ela começa com ghp_ ou github_pat_.');return}
- GS={tok};gsSave();try{localStorage.removeItem(GS_KB)}catch(e){}
- await gsSync(true);if(GSST==='erro'&&GSERR.includes('recusad')){GS={};gsSave()}refresh()}
-function gsDesconectar(){if(!confirm('Desconectar este aparelho da sincronização? Seu progresso continua salvo aqui.'))return;GS={};gsSave();try{localStorage.removeItem(GS_KB)}catch(e){}GSST='';refresh()}
-function gsQuando(t){if(!t)return'nunca';const m=Math.round((Date.now()-t)/60000);return m<1?'agora há pouco':m<60?`há ${m} min`:new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
-function gsPainel(){
- if(!GS.tok)return`<section class="panel"><div class="panel-head"><h2>Sincronizar aparelhos</h2></div>
-  <p style="margin:0 0 12px">Conecte o computador e o tablet com a mesma chave para acompanhar o progresso como se fosse uma conta só: flashcards, sessões, revisões, edital, marca-texto e notas. Os PDFs não são enviados.</p>
-  <label class="field">Chave do GitHub<input id="gstok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"></label>
-  <div class="toolbar" style="margin-top:10px"><button class="btn primary" onclick="gsConectar()">Conectar</button></div>
-  <p class="note">Crie a chave em GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic), marcando só a permissão <b>gist</b>. Use a mesma chave nos dois aparelhos.</p></section>`;
- const st=GSST==='run'?'Sincronizando…':GSST==='erro'?'Erro na sincronização':GSST==='off'?'Sem internet: sincroniza quando voltar':'Sincronizado '+gsQuando(GS.last);
- return`<section class="panel"><div class="panel-head"><h2>Sincronizar aparelhos</h2><span class="sync ${GSST==='erro'||GSST==='off'?'':'ok'}"><i></i>${esc(st)}</span></div>
-  ${GSST==='erro'?`<p style="margin:0 0 12px;color:var(--bad)">${esc(GSERR)}</p>`:''}
-  <p style="margin:0 0 12px">Este aparelho está conectado. A Central sincroniza sozinha ao abrir, poucos segundos depois de cada mudança e a cada 3 minutos. Sem internet, guarda tudo e envia quando a conexão voltar.</p>
-  <div class="toolbar"><button class="btn primary" onclick="gsSync(true)" ${GSST==='run'?'disabled':''}>Sincronizar agora</button><button class="btn ghost" onclick="gsDesconectar()">Desconectar este aparelho</button></div></section>`}
-/* gatilhos automáticos */
-const _gsSaveLocal=saveLocal;saveLocal=function(){_gsSaveLocal();gsAgendar()};
-document.addEventListener('visibilitychange',()=>{if(!GS.tok)return;if(document.visibilityState==='hidden'){if(GSAG)gsSync()}else if(Date.now()-(GS.last||0)>30000)gsSync()});
-addEventListener('online',()=>{if(GS.tok)gsSync()});
-setInterval(()=>{if(GS.tok&&document.visibilityState==='visible')gsSync()},180000);
-
 function start(){
   let t0='dark';try{t0=localStorage.getItem(LSTEMA)||'dark'}catch(e){}document.documentElement.dataset.theme=t0;
   buildHist();loadLocal();if(migrar())saveLocal();loadT();
@@ -1649,7 +1658,6 @@ function start(){
   let g=0;while(T.run&&T.kind!=='crono'&&Date.now()>=T.end&&g++<20){if(T.mode==='foco'){registrar(T.s,S.cfg.foco,T.end-S.cfg.foco*60000,'pomo',T.nota);T.n++}proximo(true)}
   const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))TAB=h;
   temaIcon();refresh();conectar();libLoad();
-  if(GS.tok)setTimeout(()=>gsSync(),1200);
 }
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'painel';if(TABS.some(t=>t[0]===h)&&h!==TAB){TAB=h;refresh()}});
 start();
