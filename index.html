@@ -701,6 +701,37 @@ body.jr-on main{margin:0 auto;max-width:1250px;padding:clamp(14px,3vw,36px);padd
 .jr-belts li[aria-current],.jr-hours .jr-next{border-color:var(--accent);border-style:dashed;color:var(--ink)}
 .jr-belts li[aria-current]{background:var(--accent-soft);border-style:solid}
 
+.pg-icon{font-size:24px;line-height:1}
+.pg-history{border-top:1px solid var(--line);padding:12px 0}
+.pg-history:first-of-type{margin-top:14px}
+.pg-history span{color:var(--muted)}
+@media(min-width:701px){.jr-grid.pg-three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#pg-evento{position:fixed;z-index:900;bottom:max(22px,env(safe-area-inset-bottom));right:20px;width:min(340px,calc(100vw - 40px));padding:20px 40px 20px 18px;background:linear-gradient(125deg,#211932,#42236b);color:white;border:1px solid #876bb4;border-radius:18px;box-shadow:0 12px 30px #0004;animation:pgEntrada .36s ease-out}
+#pg-evento small{display:block;color:#dfd4ff;font-size:13px}
+#pg-evento strong{display:block;margin-top:5px;font-size:19px}
+#pg-evento button{position:absolute;top:6px;right:6px;background:none;color:white;border:0;font-size:23px;cursor:pointer;width:36px;height:36px}
+.pg-simbolo{float:left;font-size:32px;margin-right:14px}
+#pg-evento.pg-promocao{bottom:auto;top:18%;left:50%;translate:-50% 0;text-align:center;padding:28px;border-bottom:7px solid var(--pg-cor)}
+.pg-promocao .pg-simbolo{float:none;color:#ffd675;margin:0 auto 14px;font-size:52px;animation:pgEstrela .9s ease-out}
+#pg-evento.pg-promocao strong{font-size:28px}
+@keyframes pgEntrada{from{opacity:0;transform:translateY(18px)}}
+@keyframes pgEstrela{from{transform:scale(.3) rotate(-50deg)}65%{transform:scale(1.22) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){#pg-evento,.pg-promocao .pg-simbolo{animation:none}}
+.md-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.md-row>div{display:grid;gap:4px;flex:1 1 270px;overflow-wrap:anywhere}
+.md-row small,.md-config p{color:var(--muted);line-height:1.55}
+.md-row button{min-height:40px}
+.md-config{padding:22px;max-height:82dvh;overflow-y:auto}
+.md-config fieldset{display:grid;gap:3px;min-width:0;margin:15px 0;border:1px solid var(--line);border-radius:12px;padding:10px}
+.md-config legend{font-weight:650;padding:0 6px}
+.md-config label{display:flex;align-items:center;gap:10px;min-height:42px;border-radius:8px;cursor:pointer;padding:5px 8px}
+.md-config label:has(:checked){background:var(--accent-soft)}
+.md-config input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.md-config .jr-line{position:sticky;bottom:-22px;padding:12px 0;background:var(--surface)}
+.md-config #md-erro{color:var(--bad)}
+.md-config fieldset:first-of-type{max-height:32vh;overflow:auto}
+@media(max-width:540px){.md-row button{flex:1;justify-content:center}.md-config{padding:16px}.md-config .jr-line{bottom:-16px}}
+
 </style>
 <header class="top">
   <div class="top-in">
@@ -712,7 +743,7 @@ body.jr-on main{margin:0 auto;max-width:1250px;padding:clamp(14px,3vw,36px);padd
     <button class="btn primary" onclick="abrirSessao()" title="Atalho: tecla N"><span class="lbl-long">Registrar sessão</span><span class="lbl-short">Registrar</span> <kbd>N</kbd></button>
   </div>
 </header>
-<main id="app"></main>
+<main id="app"></main><div id="pg-evento" role="status" aria-live="polite" hidden></div>
 <dialog id="dlg" aria-label="Formulário"></dialog>
 <dialog id="pdfv" aria-label="Leitor de PDF"></dialog>
 <input type="file" id="pdfdir" webkitdirectory multiple hidden onchange="importarLivros(this.files);this.value=''">
@@ -873,7 +904,7 @@ NICO.jornada='<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2q0 5 6 5m8-7h4v2q0 5-6 5
 const NGRP=[['Estudo',['painel','jornada','pomodoro']],['Conteúdo',['edital','flashcards','incidencia','biblioteca']],['Registro',['sessoes','revisoes','materias']],['',['config']]];
 function nav(){const nm=Object.fromEntries(TABS);$('#nav').innerHTML=NGRP.map(([g,ks])=>(g?`<span class="grp">${g}</span>`:'<span class="grp sep"></span>')+ks.map(k=>`<button ${k===TAB?'aria-current="page"':''} onclick="ir('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NICO[k]}</svg><span>${nm[k]}</span></button>`).join('')).join('')}
 function ir(k){TAB=k;const a=$('#app');if(a){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}try{history.replaceState(null,'',k==='painel'?location.pathname+location.search:'#'+k)}catch(e){}refresh();window.scrollTo({top:0})}
-function refresh(){if(jFoco&&TAB!=='pomodoro')jSair();document.body.classList.toggle('jr-on',jFoco);nav();const f={painel:vPainel,jornada:jPagina,pomodoro:vPomo,materias:vMat,edital:vEdital,flashcards:vFc,incidencia:vInc,biblioteca:vBib,sessoes:vSes,revisoes:vRev,config:vCfg}[TAB];$('#app').innerHTML=f();animarOfensiva(document.querySelector('canvas[data-ofensiva]'));document.querySelectorAll('.heat-scroll').forEach(e=>e.scrollLeft=e.scrollWidth);if(TAB==='pomodoro')tickUI();live()}
+function refresh(){mdVerificar();pgAtualizar();if(jFoco&&TAB!=='pomodoro')jSair();document.body.classList.toggle('jr-on',jFoco);nav();const f={painel:vPainel,jornada:jPagina,pomodoro:vPomo,materias:vMat,edital:vEdital,flashcards:vFc,incidencia:vInc,biblioteca:vBib,sessoes:vSes,revisoes:vRev,config:vCfg}[TAB];$('#app').innerHTML=f();animarOfensiva(document.querySelector('canvas[data-ofensiva]'));document.querySelectorAll('.heat-scroll').forEach(e=>e.scrollLeft=e.scrollWidth);if(TAB==='pomodoro')tickUI();live()}
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
 function temaIcon(){const d=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
  $('#tema').innerHTML=d?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}
@@ -925,7 +956,7 @@ function vPainel(){
     <div class="stats"><div><div class="v">${sq.cur} ${sq.cur===1?'dia':'dias'}</div><div class="k">Sequência atual</div></div><div><div class="v">${sq.best} dias</div><div class="k">Maior sequência</div></div><div><div class="v">${hh(tot)}</div><div class="k">Total acumulado</div></div><div><div class="v">${sq.dias}</div><div class="k">Dias com estudo</div></div><div><div class="v">${dias30?hm(m30.reduce((a,x)=>a+x.min,0)/dias30):'–'}</div><div class="k">Média por dia estudado (30 dias)</div></div></div>
    </section>
   </div>
-  ${jPainel()}
+  ${jPainel()}${mdPainel()}
   ${semana(all,pd)}
   <div class="g g-31">
    <section class="panel"><div class="panel-head"><h2>Matérias estudadas</h2><div class="toolbar"><div class="seg">${[[7,'7 dias'],[30,'30 dias'],[90,'90 dias'],[365,'1 ano'],[0,'Tudo']].map(([v,l])=>`<button aria-pressed="${PIE===v}" onclick="PIE=${v};refresh()">${l}</button>`).join('')}</div></div></div>
@@ -1220,7 +1251,7 @@ async function exportar(){const txt=JSON.stringify({...S,jornada:jData,exportado
  try{const dl=window.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:txt});toast('Backup salvo');return}}catch(e){if(e&&e.code&&e.code!=='not_granted'){toast('O download foi cancelado.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
  const b=$('#bk');b.hidden=false;b.value=txt;b.select();try{await navigator.clipboard.writeText(txt);toast('Backup copiado. Cole num arquivo .json para guardar.')}catch(e){toast('Copie o texto abaixo e guarde num arquivo .json.')}}
-function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;merge(o);if(o.jornada){jLer(o.jornada);jSalvar()}persistTudo();toast(`Backup importado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
+function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;pgPrev=null;merge(o);if(o.jornada){jLer(o.jornada);jSalvar()}persistTudo();toast(`Backup importado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
 function apagarTudo(){const meses=[...new Set(S.ses.map(x=>mes(x.d)))];S.ses=[];S.rev=[];CONF=null;meses.forEach(persistMes);persistCfg();toast('Registros apagados');refresh()}
 
 /* ===== Edital verticalizado (Petrobras PSP RH 2021.1 + Transpetro PSP 2026.4, Eng. Mecânica) e cronograma sequencial ===== */
@@ -1717,10 +1748,224 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
  if(jFoco&&e.target.closest('button'))return;if(e.key===' '&&TAB==='pomodoro'){e.preventDefault();toggle()}else if(e.key==='n'||e.key==='N'){e.preventDefault();abrirSessao()}else if(e.key==='p'||e.key==='P'){ir('pomodoro')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&T.run)wake()});
 // Jornada: as estatísticas são derivadas, sem escrever nas sessões.
+const pgDias=[7,15,30,60,90,180,365];
+let pgPrev=null,pgAgenda=[],pgTempo;
+function pgAnalisar(r){
+ const datas={},dias=Object.keys(r.pd).filter(k=>r.pd[k]>0).sort(),materias=new Set();
+ const semanas=new Map(),meses=new Map(),porData=new Map();
+ for(const x of r.l){
+   if(!porData.has(x.d))porData.set(x.d,[]);
+   porData.get(x.d).push(x.s)
+ }
+ let horas=0,i=0;
+ const limites=jMarcos(r.min);
+ for(const d of dias){
+   for(const id of porData.get(d))materias.add(id);
+   if(materias.size>=5&&!datas.multi)datas.multi=d;
+   horas+=r.pd[d];
+   while(i<limites.length&&horas>=limites[i]*60)datas['h'+limites[i++]]=d;
+   const k=segunda(d),m=mes(d);
+   semanas.set(k,(semanas.get(k)||0)+r.pd[d]);
+   if(!meses.has(m))meses.set(m,{min:0,dias:0});
+   const z=meses.get(m);z.min+=r.pd[d];z.dias++
+ }
+ if(dias.length)datas.inicio=dias[0];
+ const premios=[
+   ['inicio','Primeiro passo',dias.length,1,'dia'],
+   ['rev','Memória ativa',r.rev,20,'revisões'],
+   ['multi','Versatilidade',materias.size,5,'matérias'],
+   ['colecao','Colecionador',r.sem.ganhos,10,'desafios']
+ ];
+ const lista=pgDias.map(n=>['d'+n,n===7?'Ritmo semanal':n===30?'Persistência':n+' dias de ofensiva',r.serie.best,n,'dias']);
+ Object.assign(datas,r.serie.datas);
+ const mesAtual=mes(hoje()),ini=mesAtual+'-01',fim=parse(ini);fim.setMonth(fim.getMonth()+1);
+ const tam=diff(ymd(fim),ini);
+ const ant=meses.get(mes(add(ini,-1)))||{min:0,dias:0},agora=meses.get(mesAtual)||{min:0,dias:0};
+ const desafios=[['Tempo de estudo',agora.min,Math.max(600,Math.ceil(ant.min*1.05/60)*60)],['Dias de estudo',agora.dias,clamp(ant.dias+1,10,tam)]];
+ const melhor=arr=>Array.from(arr).reduce((a,b)=>b[1]>a[1]?b:a,['',0]);
+ const recordes=[melhor(dias.map(d=>[d,r.pd[d]])),melhor(semanas),melhor([...meses].map(([k,z])=>[k,z.min]))];
+ const nomes=new Map();
+ for(const [key,nome,v,meta] of [...premios,...lista])if(v>=meta)nomes.set(key,nome);
+ for(const h of limites)if(datas['h'+h])nomes.set('h'+h,jNum(h)+' horas de estudo');
+ for(const [nome,v,meta] of desafios)if(v>=meta)nomes.set(mesAtual+nome,'Desafio mensal · '+nome);
+ return {premios,lista,desafios,recordes,datas,nomes}
+}
+function pgPainel(r){
+ const {premios,lista,desafios,recordes,datas,nomes}=pgAnalisar(r);
+ const tabela=itens=>`<div class="jr-grid">${itens.map(([key,nome,v,meta,u])=>`<div class="jr-award ${v>=meta?'jr-ok':''}"><span aria-hidden="true" class="pg-icon">${v>=meta?'🏅':'◇'}</span><div><strong>${nome}</strong><small>${v>=meta?'✓ Conquistada':v+' / '+meta+' '+u}</small></div></div>`).join('')}</div>`;
+ const medalhas=[...nomes].filter(([k])=>!k.includes('-')).map(([k,n])=>[n,datas[k]||jData.medalhas?.[k]||'']).sort((a,b)=>b[1].localeCompare(a[1]));
+ return `<section class="panel jr-med"><div class="panel-head"><h2>Recordes pessoais</h2><span class="hint">Todo o histórico</span></div><div class="jr-grid pg-three">${recordes.map(([k,m],i)=>jCard(['Melhor dia','Melhor semana','Melhor mês'][i],hm(m),!k?'Sem registros':i===0?br(k):i===1?brc(k)+' a '+br(add(k,6)):parse(k+'-01').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))).join('')}</div></section>
+ <section class="panel jr-med"><div class="panel-head"><h2>Desafios de ${parse(hoje()).toLocaleDateString('pt-BR',{month:'long'})}</h2><span class="hint">Metas do mês</span></div>
+ ${desafios.map(([nome,v,m],i)=>`<div class="jr-task"><div class="jr-line"><strong>${nome}</strong><span>${v>=m?'✓ Concluído · ':''}${i?v+' de '+m+' dias':hm(v)+' de '+hm(m)}</span></div>${jBar(v,m)}</div>`).join('')}
+ <p class="hint">A meta de horas sobe 5% sobre o mês anterior, arredondada para cima. A de frequência sobe um dia, até o limite do mês. Mínimos de 10 horas e 10 dias. Sem alteração de XP.</p></section>
+ <section class="panel jr-med"><div class="panel-head"><h2>Medalhas de ofensiva</h2><span class="hint">Melhor sequência · ${r.serie.best} dias</span></div>${tabela(lista)}</section>
+ <section class="panel jr-med"><div class="panel-head"><h2>Conquistas</h2><span class="hint">${premios.filter(x=>x[2]>=x[3]).length} de ${premios.length} desbloqueadas</span></div>${tabela(premios)}</section>
+ <details class="panel jr-rules"><summary>Histórico de medalhas · ${medalhas.length}</summary>
+ ${medalhas.map(([n,d])=>`<div class="jr-line pg-history"><strong>${n}</strong><span>${d?br(d):'Data não registrada'}</span></div>`).join('')||'<p>Suas medalhas aparecerão aqui.</p>'}
+ <p class="hint">Horas e sequências são reconstruídas pelas datas das sessões. Conquistas antigas sem data disponível ficam identificadas.</p></details>`
+}
+function pgMostrar(){
+ const e=document.getElementById('pg-evento');
+ if(!e||!pgAgenda.length)return;
+ const [titulo,nome,cor]=pgAgenda.shift();
+ e.className=cor?'pg-promocao':'pg-aviso';
+ e.style.setProperty('--pg-cor',cor||'var(--accent)');
+ e.innerHTML=`<button aria-label="Fechar aviso" onclick="pgFechar()">×</button><div class="pg-simbolo">${cor?'★':'🏅'}</div><small>${esc(titulo)}</small><strong>${esc(nome)}</strong>`;
+ e.hidden=false;
+ pgTempo=setTimeout(pgFechar,cor?6000:4000)
+}
+function pgFechar(){
+ clearTimeout(pgTempo);document.getElementById('pg-evento').hidden=true;pgMostrar()
+}
+function pgAtualizar(){
+ const r=jResumo(),a=pgAnalisar(r);
+ if(pgPrev){
+   if(r.index>pgPrev.index)pgAgenda.push(['Promoção de faixa','Faixa '+r.faixas[r.index][0],r.faixas[r.index][2]]);
+   let mudou=false;
+   for(const [k,n] of a.nomes)if(!pgPrev.nomes.has(k)){
+     if(!a.datas[k]&&!k.includes('-')&&!jData.medalhas?.[k]){
+       jData.medalhas={...jData.medalhas,[k]:hoje()};mudou=true
+     }
+     pgAgenda.push([k.includes('-')?'Desafio concluído':'Nova conquista',n])
+   }
+   if(mudou)jSalvar();
+   if(pgAgenda.length&&document.getElementById('pg-evento')?.hidden)pgMostrar()
+ }
+ pgPrev={index:r.index,nomes:a.nomes}
+}
+
+const mdTipos={1:'Estudo de 25 min',2:'Concluir um tópico iniciado',4:'Explicar de memória',5:'Desenhar ou esquematizar',6:'Revisar flashcards',7:'Dois blocos de 25 min',8:'Priorizar alta incidência'};
+function mdOpcoes(){
+ return S.ed.filter(e=>e.top?.length&&S.subj.some(x=>x.id===e.s&&x.ativa))
+}
+function mdGerar(ids,tipos,dia){
+ const pool=mdOpcoes().filter(e=>ids.includes(e.s)).flatMap(e=>e.top.map(t=>({s:e.s,k:t.k,t:t.t,st:t.st,n:incN(t)})));
+ if(!pool.length)return [];
+ const seed=diff(dia,'2020-01-01'),rodar=(a,n)=>a.length?a.slice(n%a.length).concat(a.slice(0,n%a.length)):[];
+ const assuntos=rodar(pool,seed),tiposDia=rodar([1,2,4,5,6,7,8].filter(k=>tipos.includes(k)),seed);
+ const list=[],usados=new Set(),mats=new Set();
+ const disponiveis=()=>assuntos.filter(a=>!usados.has(a.k)).sort((a,b)=>Number(mats.has(a.s))-Number(mats.has(b.s))||Number(a.st===2)-Number(b.st===2));
+ function incluir(tipo,a,b){
+  const tops=[a,b].filter(Boolean).map(({s,k,t})=>({s,k,t}));
+  for(const x of tops){usados.add(x.k);mats.add(x.s)}
+  list.push({tipo,tops})
+ }
+ for(const tipo of tiposDia){
+  const livres=disponiveis();
+  if(tipo===7){if(livres.length>=2)incluir(tipo,livres[0],livres.find(x=>x.s!==livres[0].s)||livres[1])}
+  else{
+   let a=tipo===2?livres.find(x=>x.st===1):
+    tipo===6?livres.find(x=>fcN(x.k)>=5):
+    tipo===8?assuntos.filter(x=>!x.st&&x.n>0).sort((x,y)=>y.n-x.n)[0]:livres[0];
+   if(a&&!usados.has(a.k))incluir(tipo,a)
+  }
+  if(list.length===3)break;
+ }
+ return list
+}
+function mdNovo(ids,tipos){
+ return {ids,tipos,dia:hoje(),lista:mdGerar(ids,tipos,hoje()),feitas:[],premios:jData.missoes?.premios||[]}
+}
+function mdPontos(){return (jData.missoes?.premios?.length||0)*50}
+function mdLer(o){
+ if(o?.medalhas&&typeof o.medalhas==='object')jData.medalhas=Object.fromEntries(Object.entries(o.medalhas).filter(([k,v])=>['rev','colecao'].includes(k)&&/^\d{4}-\d\d-\d\d$/.test(v)));
+ const m=o?.missoes;
+ if(!m||![m.ids,m.tipos,m.lista,m.feitas,m.premios].every(Array.isArray))return;
+ if(m.lista.some(x=>!x||!Object.hasOwn(mdTipos,x.tipo)||!Array.isArray(x.tops)||x.tops.length!==(x.tipo===7?2:1)||x.tops.some(a=>typeof a?.t!=='string'||typeof a.s!=='string'||typeof a.k!=='string')))return;
+ jData.missoes={...m,premios:[...new Set(m.premios.filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)))]}
+}
+function mdSalvar(m){
+ const old=jData.missoes;jData.missoes=m;
+ if(jSalvar())return true;
+ jData.missoes=old;return false
+}
+function mdPreferencias(){
+ const m=jData.missoes,dlg=$('#dlg');
+ dlg.innerHTML=`<form onsubmit="event.preventDefault();mdAplicar(this)"><div class="md-config"><h2>Personalizar missões</h2>
+ <p>Escolha as matérias da sua rotina. Só entram tópicos dessas matérias. A seleção não muda o cronograma.</p>
+ <fieldset><legend>Matérias do edital</legend>${mdOpcoes().map(e=>`<label><input type="checkbox" name="materia" value="${esc(e.s)}" ${m?.ids.includes(e.s)?'checked':''}>${esc(subj(e.s).nome)}</label>`).join('')}</fieldset>
+ <fieldset><legend>Tipos de missão</legend>${Object.entries(mdTipos).map(([k,n])=>`<label><input type="checkbox" name="tipo" value="${k}" ${!m||m.tipos.includes(+k)?'checked':''}>${n}</label>`).join('')}</fieldset>
+ <p>Até três sugestões por dia, conforme os tópicos disponíveis. Alterar a seleção refaz a lista de hoje e mantém o XP recebido.</p><p id="md-erro" role="alert"></p>
+ <div class="jr-line"><button type="button" class="btn ghost" onclick="this.closest('dialog').close()">Cancelar</button><button class="btn primary">Salvar seleção</button></div></div></form>`;
+ dlg.showModal()
+}
+function mdAplicar(form){
+ const f=new FormData(form),ids=f.getAll('materia'),tipos=f.getAll('tipo').map(Number);
+ if(!ids.length||!tipos.length){$('#md-erro').textContent='Escolha ao menos uma matéria e um tipo.';return}
+ const m=jData.missoes;
+ if(!m||JSON.stringify([ids,tipos])!==JSON.stringify([m.ids,m.tipos])){
+   if(m?.feitas.length&&!m.premios.includes(hoje())&&!confirm('Refazer as missões de hoje? As marcações manuais serão substituídas. As sessões serão mantidas.'))return;
+   if(!mdSalvar(mdNovo(ids,tipos)))return
+ }
+ $('#dlg').close();refresh()
+}
+function mdStatus({tipo,tops}){
+ const [a]=tops;
+ const top=S.ed.find(e=>e.s===a.s)?.top.find(t=>t.k===a.k);
+ if(tipo===2)return [top?.st===2,'Conclua no edital'];
+ if(tipo===8)return [top?.st>0,'Comece o tópico no edital'];
+ if(tipo===6){
+   const n=FCD.filter(c=>c.k===a.k&&fcSt(c.id)>0&&ymd(new Date(S.fc[c.id][1]))===hoje()).length;
+   return [n>=5,n+' de 5 cartões distintos hoje']
+ }
+ if(tipo===1||tipo===7){
+  const tempos=tops.map(t=>jSum(todas().filter(x=>x.d===hoje()&&x.s===t.s&&x.nota?.trim()===t.t.trim())));
+  return [tempos.every(n=>n>=25),tempos.map(n=>hm(n)+' de 25min').join(' · ')]
+ }
+ return [false,'Confirme quando terminar']
+}
+function mdVerificar(){
+ let m=jData.missoes;if(!m)return;
+ if(m.dia!==hoje()){if(!mdSalvar(mdNovo(m.ids,m.tipos)))return;m=jData.missoes}
+ if(m.premios.includes(hoje())||!m.lista.length)return;
+ const feitas=m.lista.map((x,i)=>m.feitas.includes(i)||mdStatus(x)[0]?i:-1).filter(i=>i>=0);
+ if(feitas.length===m.feitas.length)return;
+ const fim=feitas.length===m.lista.length;
+ if(mdSalvar({...m,feitas,premios:fim?[...m.premios,hoje()]:m.premios})&&fim)pgAgenda.push(['Missões do dia concluídas','+50 XP'])
+}
+function mdConcluir(i){
+ const m=jData.missoes;
+ if(m.dia!==hoje())return refresh();
+ if(![4,5].includes(m.lista[i].tipo)||m.feitas.includes(i))return;
+ const feitas=[...m.feitas,i],fim=feitas.length===m.lista.length;
+ if(mdSalvar({...m,feitas,premios:fim?[...m.premios,hoje()]:m.premios})&&fim)pgAgenda.push(['Missões do dia concluídas','+50 XP']);
+ refresh()
+}
+function mdAbrir(i,j){
+ const m=jData.missoes;if(m.dia!==hoje())return refresh();
+ const {tipo,tops}=m.lista[i],a=tops[j];
+ if(tipo===6)return fcAbrir(a.k);
+ if(tipo===2||tipo===8){
+  EFIL.s=a.s;EFIL.st='';EFIL.ed='';EFIL.inc='';EFIL.q=a.t;ir('edital');return
+ }
+ if(T.run||T.ini||T.cAcc||T.mode!=='foco'||T.rem<dur('foco'))return toast('Há um temporizador em andamento. Termine a sessão atual primeiro.');
+ if(T.nota&&T.nota!==a.t&&!confirm('Usar este tópico no lugar do texto atual do Pomodoro?'))return;
+ T.s=a.s;T.nota=a.t;saveT();ir('pomodoro')
+}
+function mdTexto(x){
+ const a=x.tops[0].t;
+ if(x.tipo===4)return 'Explique “'+a+'” de memória, dê um exemplo e confira no material.';
+ if(x.tipo===5){
+  if(/diagramas de força cortante/i.test(a))return 'Desenhe os diagramas de força cortante e momento fletor de uma viga.';
+  if(/hidrostática/i.test(a))return 'Desenhe um reservatório e represente a variação da pressão com a profundidade.';
+  return 'Crie um esquema de “'+a+'” e indique as relações entre os conceitos.'
+ }
+ return x.tops.map(t=>t.t).join(' + ')
+}
+function mdPainel(){
+ const m=jData.missoes,fim=m?.premios.includes(hoje());
+ return `<section class="panel jr-med"><div class="panel-head"><h2>Missões do dia</h2><button class="btn ghost sm" onclick="mdPreferencias()">${m?'Personalizar':'Escolher matérias'}</button></div>
+ ${!m?'Escolha suas matérias para receber até três missões diárias com tópicos do edital.':fim?'<strong>✓ Missões concluídas · 50 XP recebidos hoje</strong>':!m.lista.length?'Sem tópicos compatíveis hoje. Experimente outra matéria ou tipo de missão.':`<div class="jr-line"><span>${m.feitas.length} de ${m.lista.length} concluídas</span><strong class="jr-prize">+50 XP ao concluir todas</strong></div>
+ ${m.lista.map((x,i)=>`<div class="pg-history md-row"><div><small>${esc(mdTipos[x.tipo])} · ${esc([...new Set(x.tops.map(a=>subj(a.s).nome))].join(' + '))}</small><strong>${esc(mdTexto(x))}</strong><small>${m.feitas.includes(i)?'✓ Concluída':esc(mdStatus(x)[1])}</small></div>
+ ${m.feitas.includes(i)?'':[4,5].includes(x.tipo)?`<button class="btn ghost sm" onclick="mdConcluir(${i})">Marcar como feita</button>`:x.tops.map((a,j)=>`<button class="btn ghost sm" onclick="mdAbrir(${i},${j})">${x.tipo===6?'Abrir cartões':[2,8].includes(x.tipo)?'Ver no edital':x.tipo===7?'Bloco '+(j+1):'Abrir Pomodoro'}</button>`).join('')}</div>`).join('')}`}
+ </section>`
+}
+
 const jKey='central-jornada-v1';
 let jData={notas:'',gelo:[]}, jMes='',jFalha=false;
 function jLer(o){
  if(typeof o?.notas==='string' && Array.isArray(o.gelo))jData={notas:o.notas,gelo:o.gelo.filter(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d))};
+ mdLer(o)
 }
 try{jLer(JSON.parse(localStorage.getItem(jKey)))}catch{jFalha=true}
 function jSalvar(){
@@ -1731,7 +1976,7 @@ function jSalvar(){
 function jSerie(pd,ate=hoje()){
  let fim=ate;if(!pd[fim]&&fim===hoje())fim=add(fim,-1);
  const dias=Object.keys(pd).filter(k=>k<=fim&&pd[k]>0).sort();
- const gelo=new Set(jData.gelo);
+ const gelo=new Set(jData.gelo),datas={};
  let atual=0,melhor=0,anterior=0,ultimo='';
  for(const d of dias){
    if(ultimo){
@@ -1739,10 +1984,10 @@ function jSerie(pd,ate=hoje()){
       if(metaDoDia(k)&&!gelo.has(k)){atual=0;break}
     }
    }
-   anterior=melhor;atual++;melhor=Math.max(melhor,atual);ultimo=d;
+   anterior=melhor;atual++;if(pgDias.includes(atual)&&!datas['d'+atual])datas['d'+atual]=d;melhor=Math.max(melhor,atual);ultimo=d;
  }
  if(ultimo)for(let k=add(ultimo,1);k<=fim;k=add(k,1))if(metaDoDia(k)&&!gelo.has(k)){atual=0;break}
- return {cur:atual,best:melhor,dias:dias.length,recorde:atual>anterior&&atual>=2}
+ return {datas,cur:atual,best:melhor,dias:dias.length,recorde:atual>anterior&&atual>=2}
 }
 function jProtecao(pd){
  const d=add(hoje(),-1),usado=jData.gelo.find(x=>mes(x)===mes(d)&&!pd[x]);
@@ -1782,7 +2027,7 @@ function jResumo(){
  const l=todas().filter(x=>x.d<=hoje()),pd=porDia(l),serie=jSerie(pd),sem=jSemanas(l);
  const top=S.ed.flatMap(e=>e.top);
  const rev=jSum(S.rev,'st')+top.reduce((n,t)=>n+(t.r||[]).filter(Boolean).length,0);
- const min=jSum(l),q=jSum(l,'q'),xp=Math.round(min+rev*10+q*2+sem.bonus);
+ const min=jSum(l),q=jSum(l,'q'),xp=Math.round(min+rev*10+q*2+sem.bonus+mdPontos());
  const faixas=[['Branca',0,'#fafafa'],['Amarela',300,'#facc15'],['Laranja',900,'#fb923c'],['Verde',2100,'#22c55e'],['Azul',4500,'#4295ff'],['Roxa',9000,'#ab71ff'],['Marrom',18000,'#ac724d'],['Preta',36000,'#15151c']];
  const index=faixas.filter(f=>xp>=f[1]).length-1;
  return {l,pd,serie,sem,rev,min,q,xp,faixas,index,top}
@@ -1819,11 +2064,11 @@ function jHoras(min){
 }
 function jGamificacao(r){
  const {serie,sem,min,rev,q,faixas,xp}=r,p=jProtecao(r.pd),seg=segunda(hoje());
- const conquistas=[['Primeiro passo',serie.dias,1,'dia'],['Ritmo semanal',serie.best,7,'dias seguidos'],['Persistência',serie.best,30,'dias seguidos'],['Memória ativa',rev,20,'revisões'],['Versatilidade',new Set(r.l.map(x=>x.s)).size,5,'matérias'],['Colecionador',sem.ganhos,10,'desafios']];
+
  return `<details class="panel jr-rules"><summary>Ver todas as faixas · ${r.index+1} de ${faixas.length}</summary>
  <ol class="jr-grid jr-belts">${faixas.map(([n,m,c],i)=>`<li ${i===r.index?'aria-current="step"':''}><i style="background:${c}"></i><strong>${n}</strong><small>${jNum(m)} XP</small><span>${i<r.index?'✓ Conquistada':i===r.index?'Sua faixa atual':(i===r.index+1?'Próxima · ':'')+'Faltam '+jNum(m-xp)+' XP'}</span></li>`).join('')}</ol></details>
  <details class="panel jr-rules"><summary>Como ganhei meus ${jNum(xp)} XP?</summary>
- <p>${jNum(min)} minutos × 1 XP · ${rev} etapas de revisão × 10 XP · ${q?q+' questões registradas em sessões × 2 XP · ':''}${sem.bonus} XP de desafios.</p>
+ <p>${jNum(min)} minutos × 1 XP · ${rev} etapas de revisão × 10 XP · ${q?q+' questões registradas em sessões × 2 XP · ':''}${sem.bonus} XP de desafios${mdPontos()?' · '+mdPontos()+' XP de missões':''}.</p>
  <p>Os pontos e as medalhas acompanham seu histórico. Contam as revisões marcadas em Revisões e no Edital.</p></details>
  <div class="jr-duo"><section class="panel"><div class="panel-head"><h2>Desafios da semana</h2><span class="hint">${brc(seg)} a ${brc(add(seg,6))}</span></div>
  ${sem.lista.map(([nome,v,m,b],i)=>`<div class="jr-task"><div class="jr-line"><strong>${nome}</strong><span class="jr-prize">${v>=m?'✓ ':''}+${b} XP</span></div>${jBar(v,m)}<small>${i===1?hm(v)+' de '+hm(m):v+' de '+m}${v>=m?' · XP recebido':''}</small></div>`).join('')}
@@ -1834,8 +2079,7 @@ function jGamificacao(r){
  ${p.pode?`<button class="btn primary" onclick="jCongelar()">Congelar ${brc(p.d)}</button>`:`<span class="hint">${p.usado?'Usado em '+br(p.usado):'Nenhuma interrupção elegível ontem.'}</span>`}
  </section></div>
  ${jHoras(min)}
- <section class="panel jr-med"><div class="panel-head"><h2>Conquistas</h2><span class="hint">${conquistas.filter(([,a,b])=>a>=b).length} de ${conquistas.length} desbloqueadas</span></div>
- <div class="jr-grid">${conquistas.map(([n,a,b,u])=>`<div class="jr-award ${a>=b?'jr-ok':''}"><svg width="30" height="36" viewBox="0 0 30 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 2h7l6 12h-7zM25 2h-7l-6 12h7z"/><circle cx="15" cy="23" r="10"/><path d="m10 23 4 4 6-8"/></svg><div><strong>${n}</strong><small>${a>=b?'✓ ':''}${Math.floor(a)} / ${b} ${u}</small></div></div>`).join('')}</div></section>`
+ ${pgPainel(r)}`
 }
 
 function jCard(t,v,d){return `<article><small>${t}</small><b>${v}</b><span>${d}</span></article>`}
@@ -1905,7 +2149,7 @@ function jRetro({l,pd,top}){
 function jPagina(){
  const r=jResumo();
  return `<div class="page-head"><div><h1>Minha jornada</h1><p class="lead">Seu progresso, semana a semana.</p></div><button class="btn ghost" onclick="ir('painel')">Voltar ao painel</button></div>
- ${jFaixa(r)}<div class="jr-page">${jGamificacao(r)}${jDesempenho(r)}</div>`
+ ${jFaixa(r)}<div class="jr-page">${mdPainel()}${jGamificacao(r)}${jDesempenho(r)}</div>`
 }
 
 let jFoco=false,jSom=null,jTipo='',jVolume=.24,jTelaAtiva=false;
