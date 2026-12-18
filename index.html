@@ -732,6 +732,15 @@ body.jr-on main{margin:0 auto;max-width:1250px;padding:clamp(14px,3vw,36px);padd
 .md-config fieldset:first-of-type{max-height:32vh;overflow:auto}
 @media(max-width:540px){.md-row button{flex:1;justify-content:center}.md-config{padding:16px}.md-config .jr-line{bottom:-16px}}
 
+
+.ce-box{margin-bottom:18px;line-height:1.55;overflow-wrap:anywhere}
+.ce-box textarea{display:block;width:100%;box-sizing:border-box;margin:12px 0;font:13px monospace;resize:vertical}
+.ce-box .toolbar{margin:14px 0;flex-wrap:wrap}
+.ce-box summary{font-weight:600;cursor:pointer}
+.ce-box details,.ce-preview,.ce-diff{background:var(--surface-2);padding:15px;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.ce-box pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:140px;overflow:auto}
+.ce-box .btn{white-space:normal}
+#ce-estado{white-space:normal;overflow-wrap:anywhere}
 </style>
 <header class="top">
   <div class="top-in">
@@ -837,7 +846,7 @@ function migrar(){let mud=false;
   if(!S.seq){S.seq=JSON.parse(JSON.stringify(EDSEED.seq));mud=true}
   if(!S.cfg.provaNome&&!S.cfg.provaSet){S.cfg.provaNome='Petrobras, Eng. Mecânica';S.cfg.provaSet=1;mud=true}
   return mud}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));ceChanged()}catch(e){ceFail()}}
 
 /* ===== conta (db) ===== */
 let DB=null,COL=null,SYNC='local',firstSnap=true;
@@ -1182,7 +1191,7 @@ function salvarSessao(id){
   if(id){const x=S.ses.find(e=>e.id===id),old=x.d;Object.assign(x,{d,t,min,s,nota,q,a});persistMes(d);if(mes(old)!==mes(d))persistMes(old)}
   else{registrar(s,min,t,'manual',nota,{q,a});if($('#fr')?.checked&&nota)criarRev(s,nota,d)}
   $('#dlg').close();toast(id?'Sessão atualizada':'Sessão registrada');refresh()}
-function apagarSessao(id){const x=S.ses.find(e=>e.id===id);S.ses=S.ses.filter(e=>e.id!==id);persistMes(x.d);$('#dlg').close();toast('Sessão apagada');refresh()}
+function apagarSessao(id){if(ce.auto&&!confirm('Excluir a sessão também nos outros aparelhos sincronizados?'))return;const x=S.ses.find(e=>e.id===id);S.ses=S.ses.filter(e=>e.id!==id);persistMes(x.d);$('#dlg').close();toast('Sessão apagada');refresh()}
 
 /* ===== revisões ===== */
 const INTERV=[1,7,30];
@@ -1235,7 +1244,7 @@ function vSes(){let l=todas();const d=hoje();if(FIL.p)l=entre(l,add(d,-(FIL.p-1)
 /* ===== Configurações ===== */
 function vCfg(){const c=S.cfg,num=(id,l,v,min,max,st=1,sm='')=>`<label class="field">${l}<input type="number" id="${id}" value="${v}" min="${min}" max="${max}" step="${st}" onchange="setCfg('${id}',+this.value)">${sm?`<small>${sm}</small>`:''}</label>`,chk=(id,l)=>`<label class="check"><input type="checkbox" id="${id}" ${c[id]?'checked':''} onchange="setCfg('${id}',this.checked)"> ${l}</label>`;
  const hi=HISTSES.length?`${HISTSES.length} pomodoros, ${hh(HISTSES.reduce((a,x)=>a+x.min,0))}, de ${br(HISTSES[0].d)} a ${br(HISTSES[HISTSES.length-1].d)}`:'';
- return`<div class="page-head"><div><h1>Configurações</h1><p class="lead">Ajustes do Pomodoro, metas, prova e seus dados.</p></div><span class="sync ${SYNC==='conta'?'ok':''}"><i></i>${SYNC==='conta'?'Salvo na sua conta Claude':'Salvo só neste navegador'}</span></div>
+ return`<div class="page-head"><div><h1>Configurações</h1><p class="lead">Ajustes do Pomodoro, metas, prova e seus dados.</p></div><span class="sync" id="ce-estado">${esc(ceLabel())}</span></div><div id="ce-painel">${ceHTML()}</div>
  <div class="g g-2"><section class="panel"><div class="panel-head"><h2>Pomodoro</h2></div><div class="form-grid">${num('foco','Foco (min)',c.foco,5,180)}${num('curta','Pausa curta (min)',c.curta,1,60)}${num('longa','Pausa longa (min)',c.longa,1,90)}${num('ciclo','Focos até a pausa longa',c.ciclo,2,10)}</div>
   <div class="list" style="gap:10px">${chk('autoPausa','Iniciar a pausa sozinha ao fim do foco')}${chk('autoFoco','Iniciar o próximo foco sozinho ao fim da pausa')}${chk('som','Tocar som ao fim de cada fase')}</div></section>
  <section class="panel"><div class="panel-head"><h2>Metas</h2></div><div class="form-grid">${num('metaDia','Meta diária (min)',c.metaDia,15,900,15,hm(c.metaDia))}${num('metaPomo','Pomodoros por dia',c.metaPomo,1,30)}${num('metaSem','Meta semanal (h)',c.metaSem,1,100,0.5)}</div>
@@ -1251,8 +1260,8 @@ async function exportar(){const txt=JSON.stringify({...S,jornada:jData,exportado
  try{const dl=window.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data:txt});toast('Backup salvo');return}}catch(e){if(e&&e.code&&e.code!=='not_granted'){toast('O download foi cancelado.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}catch(e){}
  const b=$('#bk');b.hidden=false;b.value=txt;b.select();try{await navigator.clipboard.writeText(txt);toast('Backup copiado. Cole num arquivo .json para guardar.')}catch(e){toast('Copie o texto abaixo e guarde num arquivo .json.')}}
-function importar(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;pgPrev=null;merge(o);if(o.jornada){jLer(o.jornada);jSalvar()}persistTudo();toast(`Backup importado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
-function apagarTudo(){const meses=[...new Set(S.ses.map(x=>mes(x.d)))];S.ses=[];S.rev=[];CONF=null;meses.forEach(persistMes);persistCfg();toast('Registros apagados');refresh()}
+function importar(f){if(!f)return;if(ce.auto||ce.run)return toast('Pause a sincronização antes de restaurar um backup.');const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.v||!Array.isArray(o.ses))throw 0;pgPrev=null;merge(o);if(o.jornada){jLer(o.jornada);jSalvar()}persistTudo();toast(`Backup importado: ${S.ses.length} sessões`);refresh()}catch(e){toast('Esse arquivo não é um backup da Central de Estudos.')}};r.readAsText(f)}
+function apagarTudo(){if(ce.auto&&!confirm('A exclusão será enviada aos outros aparelhos sincronizados. Continuar?'))return;const meses=[...new Set(S.ses.map(x=>mes(x.d)))];S.ses=[];S.rev=[];CONF=null;meses.forEach(persistMes);persistCfg();toast('Registros apagados');refresh()}
 
 /* ===== Edital verticalizado (Petrobras PSP RH 2021.1 + Transpetro PSP 2026.4, Eng. Mecânica) e cronograma sequencial ===== */
 const STN=['Não estudado','Em andamento','Estudado'],STC=['','due','ok'],RINT=[1,7,30,90],RLBL=['24h','7d','30d','90d'];
@@ -1961,6 +1970,367 @@ function mdPainel(){
  </section>`
 }
 
+const ceJSON=JSON.stringify,ceCopy=x=>JSON.parse(ceJSON(x));
+function ceEq(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const keys=Object.keys(a).filter(k=>a[k]!==undefined);
+ return keys.length===Object.keys(b).filter(k=>b[k]!==undefined).length&&keys.every(k=>Object.hasOwn(b,k)&&ceEq(a[k],b[k]))
+}
+function ceCheck(o){
+ const fail=()=>{throw Error('Formato incompatível. Os dados foram mantidos. Verifique o backup.')};
+ if(o?.v!==1||!o.cfg||!o.seq||!o.fc||!o.anot||!o.lido||!Array.isArray(o.jornada?.gelo)||typeof o.jornada.notas!=='string')fail();
+ const check=(l,k)=>{
+  if(!Array.isArray(l)||l.some(x=>typeof x?.[k]!=='string'||!x[k])||new Set(l.map(x=>x[k])).size!==l.length)fail()
+ };
+ for(const k of ['ses','subj','rev'])check(o[k],'id');
+ check(o.ed,'s');for(const e of o.ed)check(e.top,'k');
+ if(!o.subj.length||!o.ed.length||!Array.isArray(o.cfg.descanso)||!Array.isArray(o.seq.passos)||o.ses.some(x=>!Number.isFinite(x.min)||x.min<0||!/^\d{4}-\d\d-\d\d$/.test(x.d)))fail();
+ const walk=x=>{if(x&&typeof x==='object')for(const k of Object.keys(x)){if(['__proto__','prototype','constructor'].includes(k))fail();walk(x[k])}};
+ walk(o);return o
+}
+// A última versão confirmada permite distinguir edição, exclusão e inclusão.
+function ceUnion(base,local,remote,choices={}){
+ ceCheck(local);if(base)ceCheck(base);if(remote)ceCheck(remote);
+ const conflicts=[],first=!base;
+ if(!remote){if(base)throw Error('Cópia na nuvem ausente. Sincronização interrompida para revisão.');return {data:local,conflicts}}
+ function pick(p,l,r){
+   const i=conflicts.length;conflicts.push({p,l,r});
+   return choices[i]==='cloud'?r:l
+ }
+ const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+ function combine(b,l,r,p){
+  if(ceEq(l,r))return l;
+  if(!first&&ceEq(l,b))return r;
+  if(!first&&ceEq(r,b))return l;
+  if(b===undefined){if(l===undefined)return r;if(r===undefined)return l}
+  if(l===undefined||r===undefined)return pick(p,l,r);
+  if(p==='jornada.missoes'){
+   const premios=[...new Set([...l.premios,...r.premios])].sort();
+   if(l.dia!==r.dia)return {...(l.dia>r.dia?l:r),premios};
+   if(!ceEq(l.lista,r.lista)||!ceEq(l.ids,r.ids)||!ceEq(l.tipos,r.tipos))return {...pick(p,l,r),premios};
+   return {...l,feitas:[...new Set([...l.feitas,...r.feitas])].sort(),premios}
+  }
+  if(p==='jornada.notas'&&first&&(!l||!r))return l||r;
+  if(p.startsWith('lido.')&&obj(l)&&obj(r)&&l.t!==r.t)return l.t>r.t?l:r;
+  if(p.startsWith('fc.')&&Array.isArray(l)&&Array.isArray(r)&&l[1]!==r[1])return l[1]>r[1]?l:r;
+  if(Array.isArray(l)&&Array.isArray(r)){
+    const key=['ses','subj','rev'].includes(p)?'id':p==='ed'?'s':p.endsWith('.top')?'k':'';
+    if(key){
+      const index=a=>new Map((a||[]).map(x=>[x[key],x]));
+      const [bm,lm,rm]=[b,l,r].map(index);
+      return [...new Set([...rm.keys(),...lm.keys()])].map(id=>combine(bm.get(id),lm.get(id),rm.get(id),p+'.'+id)).filter(x=>x!==undefined)
+    }
+    if(p==='jornada.gelo')return [...new Set([...l,...r])].sort();
+    if(p.startsWith('seq.feitos.')&&(!b||b.every(v=>l.includes(v)&&r.includes(v))))return [...new Set([...l,...r])].sort((x,y)=>x-y);
+    if(p.endsWith('.r')&&l.length===r.length&&l.every(v=>v===0||v===1)&&r.every(v=>v===0||v===1))return l.map((x,i)=>Math.max(x,r[i]));
+    return pick(p,l,r)
+  }
+  if(p.startsWith('ses.')||p.startsWith('rev.'))return pick(p,l,r);
+  if(obj(l)&&obj(r)){
+    const out={};
+    for(const k of new Set([...Object.keys(r),...Object.keys(l)])){
+      const x=combine(b?.[k],l[k],r[k],p?p+'.'+k:k);
+      if(x!==undefined)out[k]=x
+    }
+    return out
+  }
+  return pick(p,l,r)
+ }
+ const data=ceCheck(combine(base||undefined,local,remote,''));
+ return {data,conflicts}
+}
+function ceParseConfig(raw){
+ if(/private_key|client_secret|service_account/i.test(raw))throw Error('Use somente a configuração pública do aplicativo Web.');
+ const config={};
+ for(const k of ['apiKey','authDomain','projectId','appId']){
+   const m=raw.match(new RegExp('(?:^|[,{\\s])["\\x27]?'+k+'["\\x27]?\\s*:\\s*["\\x27]([a-zA-Z0-9.:-]+|[a-zA-Z0-9._:-]+)["\\x27]'));
+   if(!m)throw Error('Cole o bloco firebaseConfig completo do app Web. Falta '+k+'.');
+   config[k]=m[1]
+ }
+ if(!/^[a-z][a-z0-9-]{4,29}$/.test(config.projectId)||config.authDomain!==config.projectId+'.firebaseapp.com'||!config.appId.includes(':web:'))throw Error('Confira o ID do projeto, o domínio padrão e o app Web do Firebase.');
+ return config
+}
+
+function ceRules(){
+ if(!/^[A-Za-z0-9_-]+$/.test(ce.user.uid))return '';
+ return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /central/{uid} {
+      function dono() {
+        return request.auth != null && request.auth.uid == uid
+          && uid == '${ce.user.uid}' && request.auth.token.email_verified == true;
+      }
+      function valido() {
+        return request.resource.data.keys().hasOnly(['rev', 'payload'])
+          && request.resource.data.rev is int
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 950000;
+      }
+      allow get: if dono();
+      allow create: if dono() && valido() && request.resource.data.rev == 1;
+      allow update: if dono() && valido() && request.resource.data.rev == resource.data.rev + 1;
+    }
+  }
+}`
+}
+function ceCopyRules(){
+ const field=$('#ce-rules');field.focus();field.select();
+ navigator.clipboard?.writeText(field.value).then(()=>toast('Regras copiadas')).catch(()=>toast('Copie o texto selecionado'))
+}
+function ceDownload(k){
+ const raw=ceText(ce.id+':'+k);if(!raw)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='central-'+k+'-'+hoje()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function ceStats(x){
+ if(!x)return 'Ainda vazia';
+ return x.ses.length+' sessões · '+hm(jSum(x.ses))+' · '+x.rev.length+' revisões · '+Object.keys(x.fc).length+' cartões avaliados'
+}
+function ceVal(x){return x===undefined?'Ausente ou excluído':esc(ceJSON(x))}
+function cePreview(p){
+ const local=new Set(p.local.ses.map(x=>x.id)),cloud=new Set((p.remote?.ses||[]).map(x=>x.id));
+ const unique=(a,b)=>[...a].filter(x=>!b.has(x)).length;
+ return `<section class="ce-preview"><h3>Confira antes de unir</h3>
+ <p>Neste aparelho · ${ceStats(p.local)}</p><p>Na nuvem · ${ceStats(p.remote)}</p>
+ <p>${unique(local,cloud)} exclusivas deste aparelho e ${unique(cloud,local)} exclusivas da nuvem. Sessões iguais pelo identificador contam uma vez.</p>
+ <strong>${p.conflicts.length?'Prévia com as opções locais':'Resultado'} · ${ceStats(p.data)}</strong>
+ ${p.conflicts.map(({p,l,r},i)=>`<div class="ce-diff"><b>${esc(p)}</b><p>Aparelho</p><pre>${ceVal(l)}</pre><p>Nuvem</p><pre>${ceVal(r)}</pre>
+ <label class="field">O que manter?<select id="ce-choice-${i}"><option value="">Escolha uma versão</option><option value="local">Aparelho</option><option value="cloud">Nuvem</option></select></label></div>`).join('')}
+ <p>Confira a conta. Ao confirmar, alterações e exclusões serão sincronizadas. Guarde um backup de cada aparelho antes de prosseguir.</p>
+ <div class="toolbar"><button class="btn ghost" onclick="exportar()">Exportar backup</button><button class="btn primary" onclick="ceAccept()">Confirmar e sincronizar</button><button class="btn ghost" onclick="cePause()">Cancelar</button></div></section>`
+}
+function ceHTML(){
+ if(typeof location==='undefined'||location.protocol!=='https:'||window.claude?.use)return '';
+ let body='';
+ if(!ce.conf)body=`<p>Para usar a mesma conta no tablet e no notebook, cole a configuração pública do seu app Web do Firebase. Use um projeto seu. Nunca cole senhas ou chaves privadas.</p>
+ <details><summary>Configurar Firebase</summary><label class="field">Bloco firebaseConfig<textarea autocomplete="off" spellcheck="false" rows="6" id="ce-input" placeholder="const firebaseConfig = { … }"></textarea></label>
+ <button class="btn primary" onclick="ceConfig()">Salvar neste aparelho</button></details>`;
+ else if(!ce.user)body=`<div class="toolbar">${ce.auth?'<button class="btn primary" onclick="ceLogin()">Entrar com Google</button>':'<button class="btn primary" onclick="ceConnect()">Conectar</button>'}
+ <button class="btn ghost" onclick="ceReset()">Desvincular projeto</button></div>`;
+ else{
+ const files=[['inicio','Antes da ativação'],['anterior','Versão local anterior'],['nuvem','Versão anterior da nuvem']].filter(([k])=>ceText(ce.id+':'+k));
+ body=`<p><b>${esc(ce.user.email)}</b> · ${esc(ce.conf.projectId)}</p>
+ <details><summary>Regras do Firestore para minha conta</summary><p>Use somente no projeto novo dedicado à Central. Publique em Firestore Database → Regras antes da primeira prévia.</p>
+ <textarea id="ce-rules" readonly rows="8">${esc(ceRules())}</textarea>
+ <button class="btn ghost sm" onclick="ceCopyRules()">Copiar regras</button></details>
+ <div class="toolbar"><button class="btn primary" onclick="ceSync(true)">${ce.auto?'Sincronizar agora':'Ver prévia'}</button>
+ ${ce.auto?'<button class="btn ghost" onclick="cePause()">Pausar</button>':''}
+ <button class="btn ghost" onclick="ceLogout()">Sair da conta</button></div>
+ ${ce.plan?cePreview(ce.plan):''}
+ ${files.length?`<details><summary>Baixar cópias de segurança locais</summary><div class="toolbar">${files.map(([k,n])=>`<button class="btn ghost sm" onclick="ceDownload('${k}')">${n}</button>`).join('')}</div></details>`:''}`
+ }
+ return `<section class="panel ce-box"><div class="panel-head"><h2>Sincronização com Firebase</h2><span class="hint">${esc(ce.status)}</span></div>${body}
+ <p class="hint">O temporizador, os arquivos PDF e o tema ficam no aparelho. O histórico permanece neste navegador ao sair da conta.</p></section>`
+}
+
+const ceKey='central-firebase-v1', ceText=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const ceRead=k=>{const raw=ceText(k);return raw?JSON.parse(raw):null};
+const cePut=(k,x)=>{try{localStorage.setItem(k,ceJSON(x))}catch{throw Error('Sem espaço local. Exporte um backup. A sincronização foi pausada.')}};
+const ce={conf:null,user:null,api:null,auth:null,db:null,ref:null,id:'',off:null,run:false,again:false,timer:null,blocked:false,plan:null,auto:false,open:false,status:'Somente neste navegador',busy:false,epoch:0,version:0};
+function ceLocal(){return ceCheck(ceCopy({...S,jornada:jData}))}
+function ceStop(){
+ ce.epoch++;ce.off?.();ce.off=null;clearTimeout(ce.timer);ce.plan=null;ce.again=false;ce.auto=false;ce.open=false
+}
+function ceSay(s){
+ ce.status=s;
+ const panel=$('#ce-painel');if(panel&&TAB==='config')panel.innerHTML=ceHTML();
+ const label=$('#ce-estado');if(label)label.textContent=ceLabel()
+}
+function ceLabel(){return ce.conf?ce.status:SYNC==='conta'?'Salvo na sua conta Claude':'Salvo só neste navegador'}
+function ceError(e){
+ const msg={'permission-denied':'Acesso negado. Confira o projeto, publique as regras desta conta e tente novamente.',
+ 'auth/unauthorized-domain':'Adicione o domínio '+location.hostname+' aos domínios autorizados no Firebase.',
+ 'auth/operation-not-allowed':'Ative o provedor Google no Firebase Authentication.',
+ 'auth/popup-blocked':'Autorize pop-ups para esta página e tente novamente.',
+ 'auth/popup-closed-by-user':'Login cancelado. Dados mantidos no aparelho.',
+ 'resource-exhausted':'Cota esgotada. Sua cópia local continua disponível.',
+ 'auth/network-request-failed':'Falha de conexão. Tente novamente com internet.',
+ 'unavailable':'Sem conexão com a nuvem. Alterações locais pendentes.'};
+ ceSay(msg[e?.code]||(!navigator.onLine?'Offline · alterações locais pendentes':e?.code?'Sincronização pendente · '+e.code:e.message||'Não foi possível conectar. Tente novamente.'))
+}
+function ceFail(){
+ ce.blocked=true;ceStop();ceSay('Falha ao salvar no aparelho. Exporte um backup antes de recarregar.');toast(ce.status)
+}
+function ceChanged(){
+ ce.version++;
+ if(!ce.user||ce.blocked)return;
+ if(ce.plan){ce.plan=null;ceSay('Dados alterados. Confira uma nova prévia.')}
+ if(!ce.auto)return;
+ ce.status='Alterações pendentes';ceLater(1300)
+}
+function ceLater(ms=500){
+ clearTimeout(ce.timer);
+ if(!ce.auto||ce.blocked||ce.plan)return;
+ ce.timer=setTimeout(()=>ceSync(false),ms)
+}
+function ceSnapshot(snap){
+ if(!snap.exists())return {rev:0,data:null};
+ const {rev,payload}=snap.data();
+ if(!Number.isSafeInteger(rev)||rev<1||typeof payload!=='string')throw Error('Versão da nuvem incompatível.');
+ return {rev,data:ceCheck(JSON.parse(payload))}
+}
+function ceWatch(){
+ if(ce.off||!ce.ref)return;
+ const epoch=ce.epoch;
+ ce.off=ce.api.onSnapshot(ce.ref,{includeMetadataChanges:true},s=>{
+   if(epoch!==ce.epoch||!ce.auto||s.metadata.hasPendingWrites)return;
+   if(s.metadata.fromCache){if(!ce.plan)ceSay('Aguardando confirmação da nuvem');return}
+   if(!ce.plan)ceLater(250)
+ },e=>{if(epoch===ce.epoch){ce.off=null;ceError(e)}})
+}
+function ceOccupied(){
+ return document.querySelector('dialog[open]')||document.activeElement?.matches('textarea,input,select,[contenteditable=true]')||document.hidden
+}
+function ceBackup(kind,data){
+ const key=ce.id+':'+kind;if(kind==='inicio'&&ceText(key))return;
+ cePut(key,{...data,exportado:new Date().toISOString()})
+}
+function ceBefore(p){
+ const before=ceText(LS),j=ceText(jKey),base=ceText(ce.id);
+ ceBackup('inicio',p.local);
+ if(!ceEq(p.local,p.data))ceBackup('anterior',p.local);
+ if(p.remote&&!ceEq(p.remote,p.data))ceBackup('nuvem',p.remote);
+ return {before,j,base}
+}
+function ceRestoreLocal(old){
+ for(const [key,val] of [[LS,old.before],[jKey,old.j],[ce.id,old.base]])if(val!==null)localStorage.setItem(key,val);else localStorage.removeItem(key)
+}
+async function ceSync(manual=false,approval=null){
+ if(!ce.user||!ce.ref||ce.blocked||(!manual&&(!ce.auto||ce.plan)))return;
+ if(ce.run){ce.again=true;return}
+ if(!navigator.onLine){ceSay('Offline · alterações locais pendentes');return}
+ if(!manual&&ceOccupied()){ceLater(5000);return}
+ const epoch=ce.epoch,version=ce.version,ref=ce.ref;
+ ce.run=true;
+ try{
+  const local=ceLocal(),base=ceRead(ce.id),rawBase=ceText(ce.id);
+  if(ce.auto&&!base)throw Error('Histórico de sincronização ausente. Reconecte a conta.');
+  const rawLS=ceText(LS),rawJ=ceText(jKey);
+  if(rawLS&&!ceEq(JSON.parse(rawLS),S)||rawJ&&!ceEq(JSON.parse(rawJ),jData)){
+    throw Error('Há dados pendentes ou outra aba aberta. Salve e confira seus registros antes de sincronizar.')
+  }
+  const unchanged=()=>epoch===ce.epoch&&version===ce.version&&rawLS===ceText(LS)&&rawJ===ceText(jKey)&&rawBase===ceText(ce.id)&&ceEq(local,ceLocal());
+  const snap=await ce.api.getDocFromServer(ref);
+  if(!unchanged()){ce.again=true;if(!ce.auto&&epoch===ce.epoch)ceSay('Os dados mudaram. Veja a prévia novamente.');return}
+  const {rev,data:remote}=ceSnapshot(snap);
+  if(base&&!remote)throw Error('Cópia na nuvem ausente. Sincronização interrompida para revisão.');
+  if(base&&rev<base.rev)throw Error('A versão na nuvem recuou. Verifique os backups.');
+  if(base&&rev===base.rev&&!ceEq(remote,base.data))throw Error('A cópia na nuvem mudou sem revisão. Confira os backups.');
+  const allowed=approval&&approval.rev===rev&&ceEq(approval.local,local)&&ceEq(approval.remote,remote);
+  const {data,conflicts}=ceUnion(base?.data,local,remote,allowed?approval.choices:{});
+  const p={rev,local,remote,data,conflicts,choices:{},epoch};
+  if(!allowed&&(!ce.auto||conflicts.length||approval)){
+    ce.plan=p;ceSay(conflicts.length?'Resolva as divergências em Configurações':'Confira a prévia antes de ativar');
+    if(TAB!=='config')toast(ce.status);
+    return
+  }
+  const write=!ceEq(data,remote),apply=!ceEq(local,data);
+  if(data.edv!==EDV||remote&&remote.edv!==EDV)throw Error('Versões de edital diferentes. Atualize a Central nos dois aparelhos.');
+  const payload=ceJSON(data);
+  if(write&&new TextEncoder().encode(payload).length>950000)throw Error('Limite seguro da nuvem atingido. Exporte o backup. Dados locais preservados.');
+  if(!manual&&ceOccupied()){ce.again=true;return}
+  let old;
+  if(!base||apply||write||base.rev!==rev){
+   old=ceBefore(p);
+   if(write){
+    await ce.api.runTransaction(ce.db,async tx=>{
+      const latest=ceSnapshot(await tx.get(ref));
+      if(latest.rev!==rev||!ceEq(latest.data,remote)||epoch!==ce.epoch||version!==ce.version)throw Error('VERSAO_ALTERADA');
+      tx.set(ref,{rev:rev+1,payload})
+    });
+   }
+   if(!unchanged()||(!manual&&ceOccupied())){
+    ce.plan=null;ce.again=true;if(!ce.auto&&epoch===ce.epoch)ceSay('Houve outra alteração. Confira a prévia novamente.');return
+   }
+   const {jornada,...app}=data;
+   try{
+    if(app.edv!==EDV)throw Error('Versões de edital diferentes. Atualize a Central nos dois aparelhos.');
+    if(apply){cePut(LS,app);cePut(jKey,jornada)}
+    cePut(ce.id,{rev:rev+(write?1:0),data});
+   }catch(e){ceRestoreLocal(old);throw e}
+   if(apply){S=app;jData=jornada;pgPrev=null}
+  }
+  if(ceText(ce.id+':pausa'))localStorage.removeItem(ce.id+':pausa');
+  ce.plan=null;ce.auto=true;ceWatch();
+  ceSay('Sincronizado às '+hora(Date.now()));
+  if(apply)refresh()
+ }catch(e){
+  if(epoch===ce.epoch){
+   if(e.message==='VERSAO_ALTERADA'){ce.plan=null;ce.again=true;ceSay('Outra edição foi detectada. Atualize a prévia.')}
+   else {ceError(e);if(['unavailable','aborted','deadline-exceeded'].includes(e.code))ceLater(30000)}
+  }
+ }finally{
+  ce.run=false;
+  if(ce.again){ce.again=false;ceLater(900)}
+ }
+}
+function ceAccept(){
+ const p=ce.plan;if(!p||ce.run||p.epoch!==ce.epoch)return;
+ for(let i=0;i<p.conflicts.length;i++){
+  const v=$('#ce-choice-'+i)?.value;
+  if(!v)return toast('Escolha uma versão para cada divergência.');
+  p.choices[i]=v
+ }
+ ceSync(true,p)
+}
+async function ceConnect(){
+ if(ce.busy||!ce.conf||ce.blocked||location.protocol!=='https:')return;
+ ce.busy=true;ceSay('Conectando ao Firebase…');
+ try{
+  const config=ceParseConfig(ceJSON(ce.conf));
+  const [app,auth,fire]=await Promise.all(['app','auth','firestore'].map(x=>import('https://www.gstatic.com/firebasejs/13.5.1/firebase-'+x+'.js')));
+  const instance=app.getApps().find(x=>x.name==='estudos')||app.initializeApp(config,'estudos');
+  ce.api={...auth,...fire};ce.auth=auth.getAuth(instance);ce.db=fire.getFirestore(instance);
+  auth.onAuthStateChanged(ce.auth,user=>{
+   ceStop();ce.user=user;ce.ref=null;ce.id='';
+   if(!user){ceSay('Entre com sua conta Google');return}
+   ce.id=ceKey+':'+config.projectId+':'+user.uid;
+   ce.ref=fire.doc(ce.db,'central',user.uid);
+   ce.auto=!!ceText(ce.id)&&!ceText(ce.id+':pausa');
+   if(ce.auto){ceSay('Verificando alterações…');ceWatch();ceLater()}
+   else ceSay('Conta conectada · sincronização pausada')
+  },ceError)
+ }catch(e){ceError(e)}finally{ce.busy=false}
+}
+async function ceLogin(){
+ try{
+  const g=new ce.api.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});
+  await ce.api.signInWithPopup(ce.auth,g)
+ }catch(e){ceError(e)}
+}
+function ceConfig(){
+ try{const conf=ceParseConfig($('#ce-input').value);cePut(ceKey,conf);ce.conf=conf;ceConnect()}catch(e){toast(e.message)}
+}
+function cePause(){
+ if(ce.run)return toast('Aguarde o fim da sincronização.');
+ if(ce.id)cePut(ce.id+':pausa',true);
+ ceStop();ceSay('Pausada · os dados continuam neste aparelho')
+}
+async function ceLogout(){
+ if(ce.run)return toast('Aguarde o fim da sincronização.');
+ try{cePause();await ce.api.signOut(ce.auth)}catch(e){ceError(e)}
+}
+function ceReset(){
+ if(ce.user||ce.run||ce.busy)return;
+ if(confirm('Desvincular o projeto neste aparelho? Seus estudos e backups locais serão mantidos.')){
+   localStorage.removeItem(ceKey);location.reload()
+ }
+}
+function ceInit(){
+ if(typeof location==='undefined'||location.protocol!=='https:'||window.claude?.use)return;
+ try{ce.conf=ceRead(ceKey);if(ce.conf)ceConnect()}catch(e){ceError(e)}
+ window.addEventListener('offline',()=>{if(ce.auto)ceSay('Offline · alterações locais pendentes')});
+ const resume=()=>{if(ce.conf&&!ce.auth&&!ce.busy)ceConnect();else if(ce.auto){ceWatch();ceLater()}};
+ window.addEventListener('online',resume);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
+ window.addEventListener('storage',e=>{
+  if([LS,jKey,ceKey,ce.id,ce.id+':pausa'].includes(e.key)){
+   ceStop();ce.blocked=true;ceSay('Outra aba alterou os dados. Reabra a Central.');toast(ce.status)
+  }
+ })
+}
+
 const jKey='central-jornada-v1';
 let jData={notas:'',gelo:[]}, jMes='',jFalha=false;
 function jLer(o){
@@ -1969,8 +2339,8 @@ function jLer(o){
 }
 try{jLer(JSON.parse(localStorage.getItem(jKey)))}catch{jFalha=true}
 function jSalvar(){
- try{localStorage.setItem(jKey,JSON.stringify(jData));jFalha=false}
- catch{jFalha=true;toast('Não foi possível salvar neste dispositivo. Exporte um backup.')}
+ try{localStorage.setItem(jKey,JSON.stringify(jData));jFalha=false;ceChanged()}
+ catch{jFalha=true;ceFail();toast('Não foi possível salvar neste dispositivo. Exporte um backup.')}
  return !jFalha
 }
 function jSerie(pd,ate=hoje()){
@@ -2228,6 +2598,7 @@ function start(){
 }
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'painel';if(TABS.some(t=>t[0]===h)&&h!==TAB){TAB=h;refresh()}});
 start();
+ceInit();
 
 </script>
 
